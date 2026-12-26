@@ -39,6 +39,11 @@ interface FlowBenchmarkRow {
   status: 'idle' | 'ok' | 'err';
 }
 
+const PROOF_TABS = [
+  { id: 'flows', label: 'Live 4-Flow Test' },
+  { id: 'coverage', label: '12/12 Coverage' },
+] as const;
+
 const COVERAGE_TABS = [
   { id: 'all', label: 'All (12)' },
   { id: 'mixnet', label: 'Mixnet (8)' },
@@ -46,18 +51,18 @@ const COVERAGE_TABS = [
 ] as const;
 
 const FLOW_COVERAGE_TABLE = [
-  { flow: 'BSC Testnet RPC reads (viem)', host: 'bsc-testnet-rpc.publicnode.com (443)', runtime: 'Browser', route: 'mixnet', reason: 'Unlinks residential IP from queried BSC addresses' },
+  { flow: 'BSC Testnet RPC reads (viem)', host: 'bsc-testnet-rpc.publicnode.com', runtime: 'Browser', route: 'mixnet', reason: 'Unlinks IP from queried BSC addresses' },
   { flow: 'NEAR dynamic salt (current_salt)', host: 'rpc.mainnet.near.org', runtime: 'Browser', route: 'mixnet', reason: 'Hides pre-login IP timing from NEAR RPC' },
-  { flow: 'Private Shard erc191 auth', host: '1click.chaindefuser.com/v0/auth/authenticate', runtime: 'Browser', route: 'mixnet', reason: 'Closes NEAR tee.md L51 front-1 IP/timing leak' },
-  { flow: 'Private balances query', host: '1click.chaindefuser.com/v0/account/balances', runtime: 'Browser', route: 'mixnet', reason: 'Unlinks Private Shard balance reads from IP' },
-  { flow: 'Token & Ondo RWA catalog', host: '1click.chaindefuser.com/v0/tokens?ondoTokens', runtime: 'Browser', route: 'mixnet', reason: 'Prevents asset-interest fingerprinting' },
-  { flow: 'Intel TDX Witness Log', host: 'log.agentsonintents.com/checkpoint', runtime: 'Browser', route: 'mixnet', reason: 'Prevents commit-to-witness timing correlation' },
-  { flow: 'Partner-keyed Quotes & Orders (Egress)', host: '1click.chaindefuser.com/v0/{quote,orders}', runtime: 'Node 24/26 API', route: 'mixnet', reason: 'Keeps Partner X-API-Key off-client while hiding egress IP' },
-  { flow: 'Nym IP Echo Verification', host: 'api.ipify.org', runtime: 'Browser + Node', route: 'mixnet', reason: 'Proves active IPR exit differs from clearnet IP' },
-  { flow: 'Nym Tunnel Bootstrap & Gateway WS', host: 'validator.nymtech.net / wss://<gateway>', runtime: 'Browser + Node', route: 'clearnet', reason: 'Mandatory: tunnel topology discovery & entry WSS' },
-  { flow: 'Static Vite SPA Bundle', host: "'self' (Vercel Edge CDN)", runtime: 'Browser', route: 'clearnet', reason: 'Mandatory: loads app + smolmix-wasm before tunnel boots' },
-  { flow: 'Opt-In Direct IP Baseline', host: 'api.ipify.org (audit button only)', runtime: 'Browser', route: 'clearnet', reason: 'Audit baseline only; 6 app hosts stay excluded from CSP' },
-  { flow: 'MetaMask / Rabby Extension Tx', host: 'User extension provider RPC', runtime: 'Extension', route: 'clearnet', reason: 'Outside page JS/CSP context (per Nym browser-routing docs)' },
+  { flow: 'Private Shard erc191 auth', host: '1click.chaindefuser.com/v0/auth', runtime: 'Browser', route: 'mixnet', reason: 'Closes NEAR tee.md L51 front-1 IP leak' },
+  { flow: 'Private balances query', host: '1click.chaindefuser.com/v0/account', runtime: 'Browser', route: 'mixnet', reason: 'Unlinks Private Shard reads from IP' },
+  { flow: 'Token & Ondo RWA catalog', host: '1click.chaindefuser.com/v0/tokens', runtime: 'Browser', route: 'mixnet', reason: 'Prevents asset-interest fingerprinting' },
+  { flow: 'Intel TDX Witness Log', host: 'log.agentsonintents.com/checkpoint', runtime: 'Browser', route: 'mixnet', reason: 'Prevents commit-to-witness correlation' },
+  { flow: 'Partner Quotes & Orders (Egress)', host: '1click.chaindefuser.com/v0/{quote,orders}', runtime: 'Node API', route: 'mixnet', reason: 'Keeps X-API-Key server-side via Nym IPR' },
+  { flow: 'Nym IP Echo Verification', host: 'api.ipify.org', runtime: 'Browser + Node', route: 'mixnet', reason: 'Proves IPR exit differs from clearnet IP' },
+  { flow: 'Nym Tunnel Bootstrap & Gateway WS', host: 'validator.nymtech.net / wss://*', runtime: 'Browser + Node', route: 'clearnet', reason: 'Required: tunnel topology & entry WSS' },
+  { flow: 'Static Vite SPA Bundle', host: "'self' (Vercel Edge CDN)", runtime: 'Browser', route: 'clearnet', reason: 'Required: loads app + smolmix-wasm' },
+  { flow: 'Opt-In Direct IP Baseline', host: 'api.ipify.org (audit button only)', runtime: 'Browser', route: 'clearnet', reason: 'Audit baseline; 6 hosts remain CSP-blocked' },
+  { flow: 'Browser Wallet Extension Tx', host: 'User extension provider RPC', runtime: 'Extension', route: 'clearnet', reason: 'Outside page JS/CSP context (Nym docs)' },
 ] as const;
 
 export function NymAuditTab({
@@ -83,12 +88,13 @@ export function NymAuditTab({
   } | null>(null);
   const [bypassPulseId, setBypassPulseId] = useState(0);
 
+  const [proofTab, setProofTab] = useState<'flows' | 'coverage'>('flows');
   const [benchRunning, setBenchRunning] = useState(false);
   const [flows, setFlows] = useState<FlowBenchmarkRow[]>([
-    { id: 'bsc', shortLabel: 'BSC97 RPC', label: 'BSC Testnet RPC (viem eth_blockNumber)', host: 'bsc-testnet-rpc.publicnode.com', mixMs: null, output: 'Not run', status: 'idle' },
-    { id: 'near', shortLabel: 'NEAR RPC', label: 'NEAR Mainnet RPC (intents.near.current_salt)', host: 'rpc.mainnet.near.org', mixMs: null, output: 'Not run', status: 'idle' },
-    { id: 'tdx', shortLabel: 'Intel TDX', label: 'Intel TDX Witness Log (/checkpoint)', host: 'log.agentsonintents.com', mixMs: null, output: 'Not run', status: 'idle' },
-    { id: 'oneclick', shortLabel: '1Click API', label: 'NEAR 1Click Catalog (/v0/tokens?ondoTokens)', host: '1click.chaindefuser.com', mixMs: null, output: 'Not run', status: 'idle' },
+    { id: 'bsc', shortLabel: 'BSC97 RPC', label: 'BSC Testnet RPC (viem eth_blockNumber)', host: 'bsc-testnet-rpc.publicnode.com', mixMs: null, output: 'Idle', status: 'idle' },
+    { id: 'near', shortLabel: 'NEAR RPC', label: 'NEAR RPC (intents.near.current_salt)', host: 'rpc.mainnet.near.org', mixMs: null, output: 'Idle', status: 'idle' },
+    { id: 'tdx', shortLabel: 'Intel TDX', label: 'Intel TDX Witness Log (/checkpoint)', host: 'log.agentsonintents.com', mixMs: null, output: 'Idle', status: 'idle' },
+    { id: 'oneclick', shortLabel: '1Click API', label: 'NEAR 1Click Catalog (/v0/tokens)', host: '1click.chaindefuser.com', mixMs: null, output: 'Idle', status: 'idle' },
   ]);
 
   const [coverageFilter, setCoverageFilter] = useState<'all' | 'mixnet' | 'clearnet'>('all');
@@ -150,7 +156,7 @@ export function NymAuditTab({
           label: 'BSC Testnet RPC (viem eth_blockNumber)',
           host: 'bsc-testnet-rpc.publicnode.com',
           mixMs: Math.round(performance.now() - t0),
-          output: `block #${block.toString()} (chainId 97)`,
+          output: `block #${block.toString()}`,
           status: 'ok',
         });
       } catch (e) {
@@ -174,7 +180,7 @@ export function NymAuditTab({
         updated.push({
           id: 'near',
           shortLabel: 'NEAR RPC',
-          label: 'NEAR Mainnet RPC (intents.near.current_salt)',
+          label: 'NEAR RPC (intents.near.current_salt)',
           host: 'rpc.mainnet.near.org',
           mixMs: Math.round(performance.now() - t0),
           output: `salt="${salt}"`,
@@ -184,7 +190,7 @@ export function NymAuditTab({
         updated.push({
           id: 'near',
           shortLabel: 'NEAR RPC',
-          label: 'NEAR Mainnet RPC (intents.near.current_salt)',
+          label: 'NEAR RPC (intents.near.current_salt)',
           host: 'rpc.mainnet.near.org',
           mixMs: Math.round(performance.now() - t0),
           output: e instanceof Error ? e.message : String(e),
@@ -228,17 +234,17 @@ export function NymAuditTab({
         updated.push({
           id: 'oneclick',
           shortLabel: '1Click API',
-          label: 'NEAR 1Click Catalog (/v0/tokens?ondoTokens)',
+          label: 'NEAR 1Click Catalog (/v0/tokens)',
           host: '1click.chaindefuser.com',
           mixMs: Math.round(performance.now() - t0),
-          output: `${cat.totalTokens} tokens (${cat.bscCount} BSC / ${cat.ondoBscCount} Ondo)`,
+          output: `${cat.totalTokens} tokens (${cat.ondoBscCount} Ondo)`,
           status: 'ok',
         });
       } catch (e) {
         updated.push({
           id: 'oneclick',
           shortLabel: '1Click API',
-          label: 'NEAR 1Click Catalog (/v0/tokens?ondoTokens)',
+          label: 'NEAR 1Click Catalog (/v0/tokens)',
           host: '1click.chaindefuser.com',
           mixMs: Math.round(performance.now() - t0),
           output: e instanceof Error ? e.message : String(e),
@@ -299,26 +305,25 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
   }, [coverageFilter]);
 
   return (
-    <div className="space-y-6">
-      {/* Header Row + Glossy Primary Report Export */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-[-0.025em] leading-[1.18] text-[#0F172A]">
-            Network privacy audit
+    <div className="space-y-5">
+      {/* Crisp Header Row — Zero Prose Wall */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.025em] text-[#0F172A]">
+            Privacy audit
           </h1>
-          <p className="text-[13.5px] mt-1.5 leading-relaxed text-[#475569]">
-            Live browser verification of <code className="font-mono-num">@nymproject/mix-fetch@3.1.2</code>,
-            Fail-Closed Leak Guard enforcement, and strict HTTP CSP host exclusion closing NEAR{' '}
-            <code className="font-mono-num">tee.md</code> line 51 (<code className="font-mono-num">front-1</code> IP leak).
-          </p>
+          <span className="jelly-badge-accent px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-medium">
+            mix-fetch@3.1.2
+          </span>
         </div>
-        <JellyButton variant="primary" onClick={exportRoutingReportMarkdown} className="!py-2.5 !px-4">
+
+        <JellyButton variant="primary" onClick={exportRoutingReportMarkdown} className="!py-2 !px-4 !text-xs">
           <Download className="w-3.5 h-3.5" />
-          Download NYM_ROUTING_REPORT.md
+          Download Report (.md)
         </JellyButton>
       </div>
 
-      {/* HERO SIGNATURE VISUALIZER: Floating Dark Obsidian Liquid Glass 3-Hop Sphinx Darkroom */}
+      {/* HERO SIGNATURE VISUALIZER: 60fps Interactive 3-Hop Sphinx Darkroom */}
       <SphinxDarkroomCircuit
         tunnel={tunnel}
         exitIp={ipDiff?.mixnetIp ?? null}
@@ -339,18 +344,13 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
         }))}
       />
 
-      {/* Paired Two-Column Liquid Glass Diagnostics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Card 1: Direct Clearnet vs Nym Exit IP Echo */}
-        <LiquidCard className="p-6">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#0F172A]">Direct Clearnet vs. Nym Exit IP Echo</h2>
-                <p className="text-xs mt-0.5 text-[#64748B]">
-                  Compares browser clearnet baseline against 3-hop Nym IPR exit. Real IP redacted on export.
-                </p>
-              </div>
+      {/* Paired Concise Diagnostics Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Card 1: IP Mask Check */}
+        <LiquidCard className="p-5">
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold text-[#0F172A]">IP Mask Check</h2>
               <JellyButton
                 variant="glass"
                 onClick={runIpEchoAudit}
@@ -358,46 +358,46 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
                 className="!px-3.5 !py-1.5 !text-xs"
               >
                 <Play className="w-3 h-3" />
-                {ipRunning ? 'Probing…' : 'Run IP Echo'}
+                {ipRunning ? 'Probing…' : 'Run Check'}
               </JellyButton>
             </div>
 
             <div className="grid grid-cols-2 gap-3 font-mono-num">
-              <LiquidSubcard className="p-3.5">
-                <div className="text-[11px] text-[#64748B]">Direct Clearnet (Redacted)</div>
-                <div className="text-[16px] font-semibold mt-1 text-[#0F172A]">
+              <LiquidSubcard className="p-3">
+                <div className="text-[10.5px] text-[#64748B]">Direct IP (Redacted)</div>
+                <div className="text-[15px] font-semibold mt-1 text-[#0F172A]">
                   {ipDiff ? redactIpAddress(ipDiff.directIp) : '—'}
                 </div>
-                <div className="text-[11px] mt-0.5 text-[#64748B]">
-                  {ipDiff?.directMs != null ? `${ipDiff.directMs} ms baseline` : 'Click Run IP Echo'}
+                <div className="text-[10.5px] mt-0.5 text-[#64748B]">
+                  {ipDiff?.directMs != null ? `${ipDiff.directMs} ms` : 'Baseline'}
                 </div>
               </LiquidSubcard>
 
-              <LiquidSubcard className="p-3.5">
-                <div className="text-[11px] text-[#64748B]">Nym Mixnet IPR Exit</div>
-                <div className="text-[16px] font-semibold mt-1 text-[#0B746A]">
+              <LiquidSubcard className="p-3">
+                <div className="text-[10.5px] text-[#64748B]">Nym IPR Exit</div>
+                <div className="text-[15px] font-semibold mt-1 text-[#0B746A]">
                   {ipDiff?.mixnetIp || tunnel.exitIp || 'Warming…'}
                 </div>
-                <div className="text-[11px] mt-0.5 text-[#64748B]">
-                  {ipDiff?.mixMs != null ? `${ipDiff.mixMs} ms via Sphinx` : '3-layer encrypted'}
+                <div className="text-[10.5px] mt-0.5 text-[#64748B]">
+                  {ipDiff?.mixMs != null ? `${ipDiff.mixMs} ms Sphinx` : '3-hop exit'}
                 </div>
               </LiquidSubcard>
             </div>
 
             {ipDiff && (
               <div
-                className={`${ipDiff.changed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[16px] px-3.5 py-2.5 text-xs flex items-center gap-2 font-mono-num`}
+                className={`${ipDiff.changed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[14px] px-3 py-2 text-xs flex items-center gap-2 font-mono-num`}
               >
                 {ipDiff.changed ? (
-                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 ) : (
-                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                 )}
                 <span>
                   {ipDiff.error
                     ? ipDiff.error
                     : ipDiff.changed
-                      ? 'PASS · Browser egress IP masked behind Nym IPR exit.'
+                      ? 'PASS · Browser IP masked behind Nym IPR.'
                       : 'WARN · Egress IPs did not differ.'}
                 </span>
               </div>
@@ -405,195 +405,178 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
           </div>
         </LiquidCard>
 
-        {/* Card 2: Controlled Fail-Closed Leak Guard Red-Team Test */}
-        <LiquidCard className="p-6">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#0F172A]">Fail-Closed Leak Guard Bypass Test</h2>
-                <p className="text-xs mt-0.5 text-[#64748B]">
-                  Fires unrouted <code className="font-mono-num">window.fetch(1click)</code> against the CSP + JS bulkhead.
-                </p>
-              </div>
+        {/* Card 2: Leak Guard */}
+        <LiquidCard className="p-5">
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold text-[#0F172A]">Leak Guard</h2>
               <JellyButton variant="glass" onClick={handleBypassTest} className="!px-3.5 !py-1.5 !text-xs">
                 <ShieldAlert className="w-3.5 h-3.5 text-[#DC2626]" />
-                Trigger Bypass Attempt
+                Test Bypass
               </JellyButton>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 font-mono-num">
               <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">Guard Mode</div>
-                <div className="text-[14px] font-semibold mt-1 text-[#0B746A]">
+                <div className="text-[10.5px] text-[#64748B]">Mode</div>
+                <div className="text-[13.5px] font-semibold mt-1 text-[#0B746A]">
                   {leakState.failClosed ? 'FAIL_CLOSED' : 'OFF'}
                 </div>
               </LiquidSubcard>
               <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">Protected Hosts</div>
-                <div className="text-[14px] font-semibold mt-1 text-[#0F172A]">6 Omitted</div>
+                <div className="text-[10.5px] text-[#64748B]">CSP Scope</div>
+                <div className="text-[13.5px] font-semibold mt-1 text-[#0F172A]">6 Hosts</div>
               </LiquidSubcard>
               <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">Blocked Count</div>
-                <div className="text-[14px] font-semibold mt-1 text-[#0F172A]">
+                <div className="text-[10.5px] text-[#64748B]">Blocked</div>
+                <div className="text-[13.5px] font-semibold mt-1 text-[#0F172A]">
                   <RollingNumber value={blockedCount} />
                 </div>
               </LiquidSubcard>
             </div>
 
-            {bypassResult ? (
+            {bypassResult && (
               <div
-                className={`${bypassResult.passed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[16px] px-3.5 py-2.5 text-[11.5px] font-mono-num break-all`}
+                className={`${bypassResult.passed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[14px] px-3 py-2 text-[11px] font-mono-num break-all`}
               >
                 {bypassResult.passed ? 'PASS (BLOCKED) · ' : 'FAIL · '}
                 {bypassResult.blockedError}
-              </div>
-            ) : (
-              <div className="text-xs text-[#64748B]">
-                Trigger a live bypass attempt to fire a clearnet packet against the Fail-Closed bulkhead above.
               </div>
             )}
           </div>
         </LiquidCard>
       </div>
 
-      {/* Live 4-Flow Mixnet Latency Proof (Aave-Style Liquid Glass Table) */}
+      {/* UNIFIED TABBED PROOF LEDGER (Live 4-Flow Test | 12/12 Coverage) */}
       <LiquidCard className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#0F172A]">Live 4-Flow Mixnet Latency Proof</h2>
-            <p className="text-xs mt-0.5 text-[#64748B]">
-              Executes 4 real BNB + NEAR calls directly through the browser Web Worker Sphinx tunnel.
-            </p>
-          </div>
-          <JellyButton
-            variant="dark"
-            onClick={runFourFlowBenchmark}
-            disabled={benchRunning || tunnel.status !== 'ready'}
-            className="!px-4 !py-2 !text-xs"
-          >
-            <Play className="w-3 h-3" />
-            {benchRunning ? 'Running 4 Live Mixnet Flows…' : 'Run All 4 Live Flows'}
-          </JellyButton>
+        <div className="px-5 py-3.5 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
+          <LiquidTabBar
+            tabs={PROOF_TABS}
+            activeId={proofTab}
+            onChange={setProofTab}
+            layoutId="auditProofSectionBubble"
+          />
+
+          {proofTab === 'flows' ? (
+            <JellyButton
+              variant="dark"
+              onClick={runFourFlowBenchmark}
+              disabled={benchRunning || tunnel.status !== 'ready'}
+              className="!px-4 !py-2 !text-xs"
+            >
+              <Play className="w-3 h-3" />
+              {benchRunning ? 'Running 4 Flows…' : 'Run 4 Live Flows'}
+            </JellyButton>
+          ) : (
+            <LiquidTabBar
+              tabs={COVERAGE_TABS}
+              activeId={coverageFilter}
+              onChange={setCoverageFilter}
+              layoutId="coverageFilterBubble"
+            />
+          )}
         </div>
 
-        <div className="overflow-x-auto px-6 py-2">
-          <table className="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr className="border-b border-white/75 text-[#64748B]">
-                <th className="py-3 pr-4 font-medium">Real Application Flow</th>
-                <th className="py-3 pr-4 font-medium">Target Host</th>
-                <th className="py-3 pr-4 font-medium w-44">Latency Trace</th>
-                <th className="py-3 font-medium">Live Cryptographic Output</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono-num divide-y divide-white/60">
-              {flows.map((f) => {
-                const pct = f.mixMs != null ? Math.max(8, Math.min(100, Math.round((f.mixMs / maxFlowMs) * 100))) : 0;
-                return (
-                  <tr key={f.id} className="hover:bg-white/55 transition-colors">
-                    <td className="py-3 pr-4 font-sans font-medium text-[#0F172A]">{f.label}</td>
-                    <td className="py-3 pr-4 text-[11.5px] text-[#475569]">{f.host}</td>
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-2.5">
-                        <div className="h-2 flex-1 rounded-full overflow-hidden bg-slate-200/70">
-                          {f.mixMs != null && (
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${pct}%` }}
-                              transition={JELLY_GENTLE}
-                              className="h-full rounded-full"
-                              style={{
-                                background:
-                                  f.status === 'ok'
-                                    ? 'linear-gradient(90deg, #2563EB, #0D9488)'
-                                    : f.status === 'err'
-                                      ? '#DC2626'
-                                      : '#94A3B8',
-                              }}
-                            />
-                          )}
+        {proofTab === 'flows' ? (
+          <div className="overflow-x-auto px-5 py-2">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr className="border-b border-white/75 text-[#64748B]">
+                  <th className="py-2.5 pr-4 font-medium">Flow</th>
+                  <th className="py-2.5 pr-4 font-medium">Host</th>
+                  <th className="py-2.5 pr-4 font-medium w-44">Mixnet RTT</th>
+                  <th className="py-2.5 font-medium">Live Output</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono-num divide-y divide-white/60">
+                {flows.map((f) => {
+                  const pct =
+                    f.mixMs != null ? Math.max(8, Math.min(100, Math.round((f.mixMs / maxFlowMs) * 100))) : 0;
+                  return (
+                    <tr key={f.id} className="hover:bg-white/55 transition-colors">
+                      <td className="py-2.5 pr-4 font-sans font-medium text-[#0F172A]">{f.label}</td>
+                      <td className="py-2.5 pr-4 text-[11px] text-[#475569]">{f.host}</td>
+                      <td className="py-2.5 pr-4">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-2 flex-1 rounded-full overflow-hidden bg-slate-200/70">
+                            {f.mixMs != null && (
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${pct}%` }}
+                                transition={JELLY_GENTLE}
+                                className="h-full rounded-full"
+                                style={{
+                                  background:
+                                    f.status === 'ok'
+                                      ? 'linear-gradient(90deg, #2563EB, #0D9488)'
+                                      : f.status === 'err'
+                                        ? '#DC2626'
+                                        : '#94A3B8',
+                                }}
+                              />
+                            )}
+                          </div>
+                          <span className="w-16 text-right font-semibold text-[#0F172A]">
+                            {f.mixMs != null ? `${f.mixMs} ms` : '—'}
+                          </span>
                         </div>
-                        <span className="w-16 text-right font-semibold text-[#0F172A]">
-                          {f.mixMs != null ? `${f.mixMs} ms` : '—'}
+                      </td>
+                      <td
+                        className="py-2.5"
+                        style={{
+                          color:
+                            f.status === 'ok'
+                              ? '#0B746A'
+                              : f.status === 'err'
+                                ? '#DC2626'
+                                : '#64748B',
+                        }}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          {f.status === 'ok' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                          {f.output}
                         </span>
-                      </div>
-                    </td>
-                    <td
-                      className="py-3"
-                      style={{
-                        color:
-                          f.status === 'ok'
-                            ? '#0B746A'
-                            : f.status === 'err'
-                              ? '#DC2626'
-                              : '#64748B',
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        {f.status === 'ok' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
-                        {f.output}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="overflow-x-auto px-5 py-2">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr className="border-b border-white/75 text-[#64748B]">
+                  <th className="py-2.5 pr-4 font-medium">Flow</th>
+                  <th className="py-2.5 pr-4 font-medium">Host</th>
+                  <th className="py-2.5 pr-4 font-medium">Runtime</th>
+                  <th className="py-2.5 pr-4 font-medium">Transport</th>
+                  <th className="py-2.5 font-medium">Reason</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/60">
+                {filteredCoverage.map((row) => (
+                  <tr key={row.flow} className="hover:bg-white/55 transition-colors">
+                    <td className="py-2.5 pr-4 font-medium text-[#0F172A]">{row.flow}</td>
+                    <td className="py-2.5 pr-4 font-mono-num text-[11px] text-[#475569]">{row.host}</td>
+                    <td className="py-2.5 pr-4 text-[#475569]">{row.runtime}</td>
+                    <td className="py-2.5 pr-4 font-mono-num">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
+                          row.route === 'mixnet' ? 'jelly-badge-mint' : 'jelly-btn-glass text-[#475569]'
+                        }`}
+                      >
+                        {row.route}
                       </span>
                     </td>
+                    <td className="py-2.5 text-[#475569]">{row.reason}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </LiquidCard>
-
-      {/* Complete 12/12 Outbound Network Flow Coverage Ledger (Aave-Style Liquid Glass Table) */}
-      <LiquidCard className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#0F172A]">
-              Outbound Network Flow Coverage Ledger (12/12 Accounted)
-            </h2>
-            <p className="text-xs mt-0.5 text-[#64748B]">
-              Every browser and server request is classified explicitly — zero hidden Wagmi or WalletConnect telemetry.
-            </p>
+                ))}
+              </tbody>
+            </table>
           </div>
-
-          <LiquidTabBar
-            tabs={COVERAGE_TABS}
-            activeId={coverageFilter}
-            onChange={setCoverageFilter}
-            layoutId="coverageFilterBubble"
-          />
-        </div>
-
-        <div className="overflow-x-auto px-6 py-2">
-          <table className="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr className="border-b border-white/75 text-[#64748B]">
-                <th className="py-3 pr-4 font-medium">Flow</th>
-                <th className="py-3 pr-4 font-medium">Host / Endpoint</th>
-                <th className="py-3 pr-4 font-medium">Runtime</th>
-                <th className="py-3 pr-4 font-medium">Transport</th>
-                <th className="py-3 font-medium">Privacy Property / Clearnet Justification</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/60">
-              {filteredCoverage.map((row) => (
-                <tr key={row.flow} className="hover:bg-white/55 transition-colors">
-                  <td className="py-2.5 pr-4 font-medium text-[#0F172A]">{row.flow}</td>
-                  <td className="py-2.5 pr-4 font-mono-num text-[11px] text-[#475569]">{row.host}</td>
-                  <td className="py-2.5 pr-4 text-[#475569]">{row.runtime}</td>
-                  <td className="py-2.5 pr-4 font-mono-num">
-                    <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
-                        row.route === 'mixnet' ? 'jelly-badge-mint' : 'jelly-btn-glass text-[#475569]'
-                      }`}
-                    >
-                      {row.route}
-                    </span>
-                  </td>
-                  <td className="py-2.5 text-[#475569]">{row.reason}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        )}
       </LiquidCard>
     </div>
   );

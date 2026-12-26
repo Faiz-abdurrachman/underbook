@@ -4,10 +4,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
-  KeyRound,
   Lock,
-  RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { keccak256, parseUnits, stringToHex, type Address, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
@@ -22,7 +21,6 @@ import {
   ONDO_COMPLIANCE_NOTICE,
   ORDER_STATUS_LABELS,
   UNDERBOOK_GUARD_ABI,
-  authenticatePrivateShard,
   buildGuardEip712Domain,
   computeOrderCommitment,
   computeOrderDigest,
@@ -31,15 +29,12 @@ import {
   deriveDeterministicTraderSalt,
   evaluateTosCorrelationRisk,
   fetchLiveTdxWitnessCheckpoint,
-  fetchPrivateBalances,
-  fetchTokenCatalogSummary,
   requestVerifiedQuote,
   verifyDisputeBundleLocally,
   type CatalogSummary,
   type DisputeEvidenceBundle,
   type LimitOrderRecord,
   type PrivateAuthResult,
-  type PrivateBalanceItem,
   type TdxWitnessCheckpoint,
   type VerifiedQuoteResult,
 } from '@underbook/intents-core';
@@ -56,6 +51,10 @@ interface DarkDeskTabProps {
   tunnel: TunnelTelemetry;
   apiHealth: ApiHealthState | null;
   guardAddress: Address | '';
+  authResult: PrivateAuthResult | null;
+  authLoading: boolean;
+  authError: string | null;
+  catalog: CatalogSummary | null;
   onLaunchSandbox: () => void;
   onConnectWallet: () => void;
   diagnosticModeAccepted: boolean;
@@ -64,13 +63,13 @@ interface DarkDeskTabProps {
 const PRIMARY_PAIR = CURATED_PAIRS[0]; // BNB / USDT (100% permissionless crypto)
 
 const SIDE_TABS = [
-  { id: 'BUY', label: 'Buy BNB' },
-  { id: 'SELL', label: 'Sell BNB' },
+  { id: 'BUY', label: 'Buy' },
+  { id: 'SELL', label: 'Sell' },
 ] as const;
 
 const MODE_TABS = [
-  { id: 'RESTING_GTC_CONFIDENTIAL_ORDER', label: 'Resting GTC · Private', dotColor: '#0D9488' },
-  { id: 'INSTANT_FOREIGN_SWAP', label: '1-Hop Foreign Swap', dotColor: '#DC2626' },
+  { id: 'RESTING_GTC_CONFIDENTIAL_ORDER', label: 'Dark GTC', dotColor: '#0D9488' },
+  { id: 'INSTANT_FOREIGN_SWAP', label: '1-Hop Swap', dotColor: '#DC2626' },
 ] as const;
 
 export function DarkDeskTab({
@@ -78,17 +77,14 @@ export function DarkDeskTab({
   tunnel,
   apiHealth,
   guardAddress,
+  authResult,
+  authLoading,
+  authError,
+  catalog,
   onLaunchSandbox,
   onConnectWallet,
   diagnosticModeAccepted,
 }: DarkDeskTabProps) {
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authResult, setAuthResult] = useState<PrivateAuthResult | null>(null);
-  const [balances, setBalances] = useState<PrivateBalanceItem[] | null>(null);
-  const [authError, setAuthError] = useState<string | null>(null);
-
-  const [catalog, setCatalog] = useState<CatalogSummary | null>(null);
-
   const [orderMode, setOrderMode] = useState<'RESTING_GTC_CONFIDENTIAL_ORDER' | 'INSTANT_FOREIGN_SWAP'>(
     'RESTING_GTC_CONFIDENTIAL_ORDER'
   );
@@ -98,7 +94,7 @@ export function DarkDeskTab({
   const [slaWindowSec, setSlaWindowSec] = useState(30);
 
   const [showCorrelationFactors, setShowCorrelationFactors] = useState(false);
-  const [showRawProofHashes, setShowRawProofHashes] = useState(false);
+  const [showQuoteDetails, setShowQuoteDetails] = useState(false);
 
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteResult, setQuoteResult] = useState<
@@ -130,16 +126,6 @@ export function DarkDeskTab({
     return () => window.clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    if (tunnel.status !== 'ready' || catalog || authLoading) return;
-    if (signer?.mode === 'sandbox' && !authResult && !authError) return;
-    void fetchTokenCatalogSummary((url, init) => nymMixFetch(url, { ...init, timeoutMs: 45_000 }))
-      .then(setCatalog)
-      .catch(() => {
-        // Silent retry available via Tab 2 audit
-      });
-  }, [tunnel.status, catalog, authLoading, signer?.mode, authResult, authError]);
-
   const correlation = useMemo(
     () =>
       evaluateTosCorrelationRisk({
@@ -160,38 +146,6 @@ export function DarkDeskTab({
     return (qty * price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }, [quantityBnb, limitPriceUsdt]);
 
-  async function handlePrivateAuth() {
-    if (!signer) {
-      onLaunchSandbox();
-      return;
-    }
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      const mixFn = (url: RequestInfo | URL, init?: RequestInit) =>
-        nymMixFetch(url, { ...init, timeoutMs: 45_000 });
-      const res = await authenticatePrivateShard({
-        address: signer.address,
-        signMessage: signer.signMessage,
-        fetchFn: mixFn,
-      });
-      setAuthResult(res);
-      const bal = await fetchPrivateBalances(res.accessToken, mixFn);
-      setBalances(bal.balances);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (signer?.mode === 'sandbox' && tunnel.status === 'ready' && !authResult && !authLoading && !authError) {
-      void handlePrivateAuth();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signer?.address, tunnel.status]);
-
   async function handleFetchQuoteAndWitness() {
     if (!signer) {
       onLaunchSandbox();
@@ -206,7 +160,8 @@ export function DarkDeskTab({
           ? parseUnits(quoteAmtUsdt.toFixed(4), PRIMARY_PAIR.quoteDecimals).toString()
           : parseUnits(quantityBnb || '0.2', PRIMARY_PAIR.baseDecimals).toString();
 
-      const useConfidential = orderMode === 'RESTING_GTC_CONFIDENTIAL_ORDER' && Boolean(apiHealth?.partnerApiKeyConfigured);
+      const useConfidential =
+        orderMode === 'RESTING_GTC_CONFIDENTIAL_ORDER' && Boolean(apiHealth?.partnerApiKeyConfigured);
 
       const quoteReqBody = {
         originAsset: side === 'BUY' ? PRIMARY_PAIR.quoteAssetId : PRIMARY_PAIR.baseAssetId,
@@ -484,7 +439,7 @@ export function DarkDeskTab({
             orderCommitment,
             recordId,
             slaDeadlineUnix: deadlineUnix,
-            onChainStatus: 'ACTIVE (LOCAL PREVIEW)',
+            onChainStatus: 'ACTIVE (LOCAL)',
             localOnlyPreview: true,
           });
         }
@@ -498,7 +453,7 @@ export function DarkDeskTab({
           orderCommitment,
           recordId,
           slaDeadlineUnix: deadlineUnix,
-          onChainStatus: 'ACTIVE (LOCAL COMMITMENT)',
+          onChainStatus: 'ACTIVE (LOCAL)',
           localOnlyPreview: true,
         });
       }
@@ -662,108 +617,103 @@ export function DarkDeskTab({
   const secondsLeft = slaRecord ? Math.max(0, slaRecord.slaDeadlineUnix - nowSec) : 0;
   const localBundleCheck = disputeBundle ? verifyDisputeBundleLocally(disputeBundle) : null;
 
-  const filledSegments =
-    correlation.grade === 'LOW_RISK' ? 3 : correlation.grade === 'MEDIUM_RISK' ? 2 : 1;
-  const segmentColor =
+  const riskBadgeCls =
     correlation.grade === 'LOW_RISK'
-      ? '#0D9488'
+      ? 'jelly-badge-mint'
       : correlation.grade === 'MEDIUM_RISK'
-        ? '#D97706'
-        : '#DC2626';
-  const shortExposureLabel =
+        ? 'jelly-badge-amber'
+        : 'jelly-badge-rose';
+
+  const riskShortLabel =
     correlation.grade === 'LOW_RISK'
-      ? 'Low exposure'
+      ? 'Private'
       : correlation.grade === 'MEDIUM_RISK'
-        ? 'Moderate risk'
-        : 'High correlation';
+        ? 'Moderate'
+        : 'Exposed';
 
   return (
-    <div className="space-y-6">
-      {/* Single-Row Liquid Glass Pulse Strip (NEAR Private Shard Session) */}
-      <LiquidCard className="!rounded-[22px] px-4 py-3">
-        <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] whitespace-nowrap">
-              <KeyRound
-                className="w-3.5 h-3.5 shrink-0"
-                style={{ color: authResult ? '#0D9488' : '#2563EB' }}
-              />
-              Private Shard:
-            </span>
-
-            {authResult ? (
-              <div className="flex flex-wrap items-center gap-2 font-mono-num text-[11.5px]">
-                <span className="jelly-badge-mint px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap">
-                  HTTP 201 · {authResult.issuer || 'private-bus'}
-                </span>
-                <span className="jelly-badge-accent px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                  Salt {authResult.salt}
-                </span>
-                <span className="text-[#475569] whitespace-nowrap">
-                  {balances ? `${balances.length} balances` : 'Syncing…'}
-                </span>
-                <span className="text-[#64748B] whitespace-nowrap">{authResult.latencyMs} ms via Nym</span>
-              </div>
-            ) : (
-              <span className="text-[#475569]">
-                {tunnel.status !== 'ready'
-                  ? 'Warming 3-hop Nym Sphinx tunnel in Web Worker (~9–17s first boot)…'
-                  : authLoading
-                    ? 'Signing erc191 ownership intent & authenticating via Nym mixnet…'
-                    : signer
-                      ? 'Ready to mint a live Private Shard session via browser mixFetch.'
-                      : 'Launch 1-Click Judge Sandbox or connect wallet to authenticate live via Nym.'}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {signer ? (
-              <JellyButton
-                variant="glass"
-                onClick={handlePrivateAuth}
-                disabled={authLoading || tunnel.status !== 'ready'}
-                className="!px-3 !py-1 !text-[11.5px]"
-              >
-                <RefreshCw className={`w-3 h-3 ${authLoading ? 'animate-spin' : ''}`} />
-                {authResult ? 'Re-auth' : authLoading ? 'Signing…' : 'Authenticate Live'}
-              </JellyButton>
-            ) : (
-              <span
-                className={`${tunnel.status === 'ready' ? 'jelly-badge-mint' : 'jelly-badge-amber'} px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-medium whitespace-nowrap`}
-              >
-                {tunnel.status === 'ready' ? 'Nym Tunnel Ready' : 'Booting Tunnel…'}
-              </span>
-            )}
-          </div>
-        </div>
-      </LiquidCard>
-
+    <div className="space-y-5">
       {authError && <div className="jelly-badge-rose rounded-[18px] px-4 py-2.5 text-xs">{authError}</div>}
 
-      {/* TWO-COLUMN CALM LIQUID GLASS WORKBENCH (5/12 Order Blotter | 7/12 Split-Proof Artifact) */}
+      {/* TWO-COLUMN ULTRA-CLEAN TRADE DESK (5/12 Order Card | 7/12 Obsidian Split-Proof Slip) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN (5/12): Frosted Liquid Glass Dark Order Blotter */}
-        <section className="lg:col-span-5 space-y-4">
-          <LiquidCard className="p-6 sm:p-7">
-            <div className="space-y-5">
-              {/* Sentence-case Calm Headline */}
-              <div>
-                <div className="inline-flex items-center gap-1.5 jelly-badge-accent px-2.5 py-0.5 rounded-full text-[11px] font-medium mb-3">
-                  <Lock className="w-3 h-3" />
-                  Confidential GTC Desk · {PRIMARY_PAIR.label}
+        {/* LEFT COLUMN (5/12): Calm Aave/Family Order Card — Zero Essays */}
+        <section className="lg:col-span-5 space-y-3.5">
+          <LiquidCard className="p-5 sm:p-6">
+            <div className="space-y-4">
+              {/* Crisp Header: Pair + Clickable Privacy Score Chip */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A]">
+                    {PRIMARY_PAIR.label}
+                  </h1>
+                  <span className="font-mono-num text-[11px] text-[#64748B]">GTC</span>
                 </div>
-                <h1 className="text-[26px] sm:text-[29px] font-semibold tracking-[-0.025em] leading-[1.18] text-[#0F172A]">
-                  Hide your BNB limit order. Anchor your payout receipt.
-                </h1>
-                <p className="text-[13.5px] mt-2 leading-relaxed text-[#475569]">
-                  Stage resting dark orders on NEAR Private Shards through Nym mixnet and notarize a blinded BSC
-                  Testnet SLA deadline.
-                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setShowCorrelationFactors((v) => !v)}
+                  aria-expanded={showCorrelationFactors}
+                  className={`${riskBadgeCls} inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono-num text-[11.5px] font-semibold cursor-pointer transition-transform active:scale-95`}
+                  title="Inspect NEAR ToS §7.1 correlation factors"
+                >
+                  {correlation.grade === 'LOW_RISK' ? (
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>
+                    <RollingNumber value={correlation.score} />/100 {riskShortLabel}
+                  </span>
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform duration-200 ${showCorrelationFactors ? 'rotate-180' : ''}`}
+                  />
+                </button>
               </div>
 
-              {/* Liquid Concave Segmented Switches */}
-              <div className="space-y-2.5">
+              {/* Progressive Disclosure: 4 NEAR ToS §7.1 Factors (Expanded only on click) */}
+              <AnimatePresence initial={false}>
+                {showCorrelationFactors && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={JELLY_GENTLE}
+                    className="overflow-hidden"
+                  >
+                    <div className="liquid-subcard p-3.5 space-y-1.5 text-[11.5px] text-[#475569]">
+                      <div className="font-semibold text-[#0F172A] text-[11px] uppercase tracking-wider">
+                        NEAR ToS §7.1 Privacy Factors
+                      </div>
+                      <ul className="space-y-1.5">
+                        {correlation.factors.map((f) => (
+                          <li key={f.label} className="flex items-start gap-2">
+                            <span
+                              className="font-mono-num text-[10px] font-semibold uppercase mt-0.5 shrink-0"
+                              style={{
+                                color:
+                                  f.status === 'pass'
+                                    ? '#0D9488'
+                                    : f.status === 'fail'
+                                      ? '#DC2626'
+                                      : '#B45309',
+                              }}
+                            >
+                              [{f.status}]
+                            </span>
+                            <span>
+                              <strong className="text-[#0F172A]">{f.label}:</strong> {f.detail}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Compact Side + Execution Mode Switches */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <LiquidTabBar
                   tabs={SIDE_TABS}
                   activeId={side}
@@ -782,15 +732,15 @@ export function DarkDeskTab({
                 />
               </div>
 
-              {/* Nested Squishy Liquid Glass Input Cushions */}
-              <div className="space-y-3">
+              {/* Clean Input Cushions */}
+              <div className="space-y-2.5">
                 <LiquidSubcard className="px-4 py-3.5">
                   <div className="flex items-center justify-between text-[12px] text-[#64748B]">
                     <label htmlFor="qty-bnb" className="font-medium">
-                      Order size
+                      Size
                     </label>
                     <span className="font-mono-num">
-                      ≈ $<RollingNumber value={notionalUsdt} /> USDT
+                      ≈ $<RollingNumber value={notionalUsdt} />
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-2 mt-1">
@@ -800,21 +750,18 @@ export function DarkDeskTab({
                       inputMode="decimal"
                       value={quantityBnb}
                       onChange={(e) => setQuantityBnb(e.target.value)}
-                      className="w-full bg-transparent border-0 p-0 text-[22px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
+                      className="w-full bg-transparent border-0 p-0 text-[24px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
                       placeholder="0.20"
                     />
                     <span className="font-mono-num text-xs font-semibold text-[#475569] shrink-0">BNB</span>
                   </div>
                 </LiquidSubcard>
 
-                <div className="grid grid-cols-12 gap-3">
+                <div className="grid grid-cols-12 gap-2.5">
                   <LiquidSubcard className="col-span-7 px-4 py-3">
-                    <div className="flex items-center justify-between text-[11.5px] text-[#64748B]">
-                      <label htmlFor="limit-price" className="font-medium">
-                        Limit price
-                      </label>
-                      <span>Per BNB</span>
-                    </div>
+                    <label htmlFor="limit-price" className="block text-[11.5px] font-medium text-[#64748B]">
+                      Limit price
+                    </label>
                     <div className="flex items-baseline justify-between gap-1.5 mt-1">
                       <input
                         id="limit-price"
@@ -831,7 +778,7 @@ export function DarkDeskTab({
 
                   <LiquidSubcard className="col-span-5 px-3.5 py-3">
                     <label htmlFor="sla-window" className="block text-[11.5px] font-medium text-[#64748B]">
-                      SLA window
+                      SLA timer
                     </label>
                     <div className="flex items-baseline justify-between gap-1 mt-1">
                       <input
@@ -847,143 +794,55 @@ export function DarkDeskTab({
                     </div>
                   </LiquidSubcard>
                 </div>
-
-                {/* Compact Interactive NEAR ToS §7.1 Correlation Cushion */}
-                <div
-                  className={`liquid-subcard overflow-hidden ${
-                    correlation.grade === 'HIGH_RISK' ? '!border-red-300/80' : ''
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setShowCorrelationFactors((v) => !v)}
-                    className="w-full px-4 py-3.5 text-left cursor-pointer"
-                    aria-expanded={showCorrelationFactors}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <div className="text-[11.5px] font-medium flex items-center gap-1.5 text-[#64748B]">
-                          {correlation.grade === 'LOW_RISK' ? (
-                            <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488]" />
-                          ) : (
-                            <AlertTriangle className="w-3.5 h-3.5" style={{ color: segmentColor }} />
-                          )}
-                          NEAR ToS §7.1 Correlation
-                        </div>
-                        <div className="mt-1 flex items-baseline gap-2">
-                          <span className="text-[19px] font-semibold font-mono-num text-[#0F172A]">
-                            <RollingNumber value={correlation.score} />/100
-                          </span>
-                          <span className="text-xs font-semibold" style={{ color: segmentColor }}>
-                            {shortExposureLabel}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col items-end gap-1.5">
-                        <div className="flex items-center gap-1" aria-hidden="true">
-                          {[1, 2, 3].map((seg) => (
-                            <span
-                              key={seg}
-                              className="w-6 h-1.5 rounded-full transition-colors duration-200"
-                              style={{
-                                backgroundColor: seg <= filledSegments ? segmentColor : 'rgba(148, 163, 184, 0.32)',
-                              }}
-                            />
-                          ))}
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B]">
-                          {showCorrelationFactors ? 'Hide factors' : '4 factors'}
-                          <ChevronDown
-                            className={`w-3 h-3 transition-transform duration-200 ${showCorrelationFactors ? 'rotate-180' : ''}`}
-                          />
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {showCorrelationFactors && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={JELLY_GENTLE}
-                        className="overflow-hidden"
-                      >
-                        <ul className="px-4 pb-3.5 pt-2.5 border-t border-white/75 space-y-1.5 text-[11.5px] text-[#475569]">
-                          {correlation.factors.map((f) => (
-                            <li key={f.label} className="flex items-start gap-2">
-                              <span
-                                className="font-mono-num text-[10px] font-semibold uppercase mt-0.5 shrink-0"
-                                style={{
-                                  color:
-                                    f.status === 'pass'
-                                      ? '#0D9488'
-                                      : f.status === 'fail'
-                                        ? '#DC2626'
-                                        : '#B45309',
-                                }}
-                              >
-                                [{f.status}]
-                              </span>
-                              <span>
-                                <strong className="text-[#0F172A]">{f.label}:</strong> {f.detail}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
               </div>
 
-              {/* Squishy Agar-Agar Glossy Primary & Secondary CTAs */}
-              <div className="space-y-2.5 pt-1">
+              {/* ONE Unmistakable Primary Action */}
+              <div className="space-y-2 pt-1">
                 {!signer ? (
                   <>
                     <JellyButton variant="primary" onClick={onLaunchSandbox} className="w-full !py-3 !text-[13.5px]">
-                      <Lock className="w-3.5 h-3.5" />
-                      Launch 1-Click Judge Sandbox (No MetaMask)
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Start 1-Click Sandbox
                     </JellyButton>
-                    <JellyButton variant="glass" onClick={onConnectWallet} className="w-full !py-2.5 !text-xs">
-                      Connect Browser Wallet (EIP-1193)
-                    </JellyButton>
+                    <button
+                      type="button"
+                      onClick={onConnectWallet}
+                      className="w-full py-1.5 text-[12px] font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer"
+                    >
+                      Or connect browser wallet (EIP-1193)
+                    </button>
                   </>
                 ) : (
-                  <>
-                    <JellyButton
-                      variant="primary"
-                      onClick={handleFetchQuoteAndWitness}
-                      disabled={quoteLoading}
-                      className="w-full !py-3 !text-[13.5px]"
-                    >
-                      <Lock className="w-3.5 h-3.5" />
-                      {quoteLoading
-                        ? 'Fetching Ed25519 Quote + Intel TDX Root…'
-                        : 'Fetch Verified Quote & TDX Witness'}
-                    </JellyButton>
-                    <JellyButton
-                      variant="glass"
-                      onClick={handleStageConfidentialOrder}
-                      disabled={orderLoading || !apiHealth?.partnerApiKeyConfigured}
-                      className="w-full !py-2.5 !text-xs"
-                      title={
-                        apiHealth?.partnerApiKeyConfigured
-                          ? 'Creates a real live confidential GTC order via POST /v0/orders ($0 spent; AWAITING_DEPOSIT)'
-                          : 'Requires NEAR_PARTNER_API_KEY configured on server'
-                      }
-                    >
-                      {orderLoading ? 'Staging POST /v0/orders…' : 'Stage Live GTC Order (POST /v0/orders)'}
-                    </JellyButton>
-                  </>
+                  <JellyButton
+                    variant="primary"
+                    onClick={handleFetchQuoteAndWitness}
+                    disabled={quoteLoading}
+                    className="w-full !py-3 !text-[13.5px]"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    {quoteLoading
+                      ? 'Verifying Quote + Intel TDX…'
+                      : quoteResult
+                        ? 'Refresh Verified Quote'
+                        : 'Fetch Verified Quote'}
+                  </JellyButton>
+                )}
+
+                {/* Subtle live Shard sync line only while authenticating */}
+                {signer && !authResult && (
+                  <div className="text-center font-mono-num text-[11px] text-[#64748B]">
+                    {authLoading
+                      ? 'Authenticating Private Shard via Nym…'
+                      : tunnel.status !== 'ready'
+                        ? 'Warming 3-hop Nym tunnel…'
+                        : 'Ready for Private Shard session'}
+                  </div>
                 )}
               </div>
 
-              {quoteError && <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2.5 text-xs">{quoteError}</div>}
+              {quoteError && <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs">{quoteError}</div>}
 
-              {/* Live Ed25519 Quote & TDX Witness Cushion Drawer */}
+              {/* Compact Verified Quote Strip + Collapsible Proof / Live Order Drawer */}
               <AnimatePresence>
                 {quoteResult && tdxCommit && (
                   <motion.div
@@ -991,72 +850,83 @@ export function DarkDeskTab({
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     transition={JELLY_POP}
-                    className="pt-4 border-t border-white/75 space-y-3 text-xs"
+                    className="pt-3 border-t border-white/75 space-y-2.5 text-xs"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="jelly-badge-mint px-2.5 py-1 rounded-full font-semibold inline-flex items-center gap-1.5 text-[11.5px]">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Ed25519 Quote Verified: {String(quoteResult.signatureVerified)}
-                      </span>
-                      <span className="font-mono-num text-[11px] text-[#64748B]">
-                        {quoteResult.confidentialityUsed} · {quoteResult.latencyMs} ms
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 font-mono-num text-[11.5px]">
-                      <LiquidSubcard className="p-2.5 !rounded-[16px]">
-                        <div className="text-[10.5px] text-[#64748B]">Amount in</div>
-                        <div className="font-semibold mt-0.5 truncate text-[#0F172A]">
-                          {quoteResult.amountInFormatted}
-                        </div>
-                      </LiquidSubcard>
-                      <LiquidSubcard className="p-2.5 !rounded-[16px]">
-                        <div className="text-[10.5px] text-[#64748B]">Est. out</div>
-                        <div className="font-semibold mt-0.5 truncate text-[#0F172A]">
-                          {quoteResult.amountOutFormatted}
-                        </div>
-                      </LiquidSubcard>
-                      <LiquidSubcard className="p-2.5 !rounded-[16px]">
-                        <div className="text-[10.5px] text-[#64748B]">TDX tree</div>
-                        <div className="font-semibold mt-0.5 text-[#0F172A]">
-                          {tdxCommit.treeSize.toLocaleString()}
-                        </div>
-                      </LiquidSubcard>
-                    </div>
-
                     <button
                       type="button"
-                      onClick={() => setShowRawProofHashes((v) => !v)}
-                      className="inline-flex items-center gap-1 text-[11px] font-mono-num text-[#1D4ED8] cursor-pointer hover:underline"
+                      onClick={() => setShowQuoteDetails((v) => !v)}
+                      aria-expanded={showQuoteDetails}
+                      className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
                     >
-                      {showRawProofHashes ? 'Hide raw cryptographic roots' : 'Inspect Ed25519 signature & TDX root'}
-                      <ChevronDown
-                        className={`w-3 h-3 transition-transform duration-200 ${showRawProofHashes ? 'rotate-180' : ''}`}
-                      />
+                      <span className="jelly-badge-mint px-2.5 py-1 rounded-full font-semibold inline-flex items-center gap-1.5 text-[11px] whitespace-nowrap">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Ed25519 Verified · TDX {tdxCommit.treeSize.toLocaleString()}
+                      </span>
+
+                      <span className="inline-flex items-center gap-1 font-mono-num text-[11px] text-[#475569] group-hover:text-[#0F172A]">
+                        {quoteResult.latencyMs} ms
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform duration-200 ${showQuoteDetails ? 'rotate-180' : ''}`}
+                        />
+                      </span>
                     </button>
 
-                    {showRawProofHashes && (
-                      <LiquidSubcard className="p-3 !rounded-[16px] font-mono-num text-[10.5px] space-y-1 break-all text-[#334155]">
-                        <div>Server Nym IPR: {quoteResult.serverExitIp || 'warm'}</div>
-                        <div>Quote Sig: {quoteResult.signature}</div>
-                        <div>TDX Root: {tdxCommit.rootHashBytes32}</div>
-                      </LiquidSubcard>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {showQuoteDetails && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={JELLY_GENTLE}
+                          className="overflow-hidden space-y-2.5 pt-1"
+                        >
+                          <div className="grid grid-cols-2 gap-2 font-mono-num text-[11px]">
+                            <LiquidSubcard className="p-2.5 !rounded-[14px]">
+                              <div className="text-[10px] text-[#64748B]">In</div>
+                              <div className="font-semibold mt-0.5 truncate text-[#0F172A]">
+                                {quoteResult.amountInFormatted}
+                              </div>
+                            </LiquidSubcard>
+                            <LiquidSubcard className="p-2.5 !rounded-[14px]">
+                              <div className="text-[10px] text-[#64748B]">Est. out</div>
+                              <div className="font-semibold mt-0.5 truncate text-[#0F172A]">
+                                {quoteResult.amountOutFormatted}
+                              </div>
+                            </LiquidSubcard>
+                          </div>
+
+                          <LiquidSubcard className="p-2.5 !rounded-[14px] font-mono-num text-[10px] space-y-1 break-all text-[#475569]">
+                            <div>Server IPR: {quoteResult.serverExitIp || 'warm'}</div>
+                            <div>Sig: {quoteResult.signature.slice(0, 44)}…</div>
+                            <div>TDX Root: {tdxCommit.rootHashBytes32.slice(0, 44)}…</div>
+                          </LiquidSubcard>
+
+                          <JellyButton
+                            variant="glass"
+                            onClick={handleStageConfidentialOrder}
+                            disabled={orderLoading || !apiHealth?.partnerApiKeyConfigured}
+                            className="w-full !py-2 !text-xs"
+                          >
+                            {orderLoading ? 'Staging POST /v0/orders…' : 'Stage Live GTC Order (POST /v0/orders)'}
+                          </JellyButton>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </motion.div>
                 )}
               </AnimatePresence>
 
               {orderError && (
-                <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2.5 text-xs">
+                <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs">
                   POST /v0/orders: {orderError}
                 </div>
               )}
 
               {stagedOrder && (
-                <LiquidSubcard className="p-3.5 font-mono-num text-xs space-y-1.5">
+                <LiquidSubcard className="p-3 font-mono-num text-xs space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-[#0B746A]">
-                      Live Order: {stagedOrder.order.id.slice(0, 18)}…
+                      Order {stagedOrder.order.id.slice(0, 14)}…
                     </span>
                     {!stagedOrder.cancelled ? (
                       <JellyButton
@@ -1065,39 +935,32 @@ export function DarkDeskTab({
                         disabled={orderLoading}
                         className="!py-1 !px-2.5 !text-[11px]"
                       >
-                        Cancel Live Order (HMAC)
+                        Cancel (HMAC)
                       </JellyButton>
                     ) : (
-                      <span className="jelly-badge-amber px-2 py-0.5 rounded-full text-[10.5px]">CANCEL REQUESTED</span>
+                      <span className="jelly-badge-amber px-2 py-0.5 rounded-full text-[10.5px]">CANCELLED</span>
                     )}
                   </div>
                   <div className="text-[11px] text-[#475569]">
-                    fill={stagedOrder.order.fillStatus} · payout={stagedOrder.order.payoutStatus} · final=
-                    {String(stagedOrder.order.isPayoutStatusFinal)}
+                    fill={stagedOrder.order.fillStatus} · payout={stagedOrder.order.payoutStatus}
                   </div>
-                  {stagedOrder.order.depositAddress && (
-                    <div className="truncate text-[11px] text-[#64748B]">
-                      Deposit: {stagedOrder.order.depositAddress}
-                    </div>
-                  )}
                 </LiquidSubcard>
               )}
             </div>
           </LiquidCard>
 
-          {/* Quiet Read-Only 1Click Catalog & Verbatim Ondo Compliance Footnote */}
-          <div className="px-2 space-y-1.5 text-[11.5px] leading-relaxed text-[#64748B]">
-            <div>
-              <span className="font-semibold text-[#334155]">1Click Catalog:</span>{' '}
+          {/* Quiet Read-Only 1Click Catalog & Verbatim Compliance Footnote */}
+          <div className="px-2 space-y-1 text-[11px] leading-relaxed text-[#64748B]">
+            <div className="font-mono-num">
               {catalog
-                ? `${catalog.totalTokens} live assets (${catalog.bscCount} BSC · ${catalog.ondoBscCount} Ondo BSC equities: ${catalog.ondoSampleSymbols.join(', ')} · ${catalog.arbitrumCount} Arbitrum · ${catalog.robinhoodCount} Robinhood USDG ready for v2)`
-                : 'Indexing /v0/tokens?ondoTokens via Nym mixFetch…'}
+                ? `${catalog.totalTokens} 1Click assets · ${catalog.bscCount} BSC · ${catalog.ondoBscCount} Ondo BSC · ${catalog.robinhoodCount} USDG v2`
+                : 'Indexing 1Click catalog via Nym…'}
             </div>
-            <div className="text-[11px] text-[#64748B]/90">{ONDO_COMPLIANCE_NOTICE}</div>
+            <div className="text-[10.5px] text-[#64748B]/85">{ONDO_COMPLIANCE_NOTICE}</div>
           </div>
         </section>
 
-        {/* RIGHT COLUMN (7/12): Floating Obsidian Liquid Glass Split-Proof Plate + Liquid Notary Dock */}
+        {/* RIGHT COLUMN (7/12): Floating Obsidian Split-Proof Plate + Phase-Driven Notary Bar */}
         <aside className="lg:col-span-7">
           <SplitProofVaultSlip
             side={side}

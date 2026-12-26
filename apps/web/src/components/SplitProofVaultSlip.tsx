@@ -1,6 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Download, ExternalLink, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import {
+  Check,
+  Download,
+  ExternalLink,
+  Lock,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
 import { keccak256, stringToHex, type Hex } from 'viem';
 import type { DisputeEvidenceBundle } from '@underbook/intents-core';
 import { JELLY_POP } from '../lib/jelly';
@@ -21,6 +29,20 @@ export interface SlaRecordView {
   onChainStatus: string;
   preimageVerifiedOnChain?: boolean;
   localOnlyPreview?: boolean;
+}
+
+export interface SplitProofPlateProps {
+  side: 'BUY' | 'SELL';
+  quantityBnb: string;
+  limitPriceUsdt: string;
+  slaWindowSec: number;
+  secondsLeft?: number;
+  slaRecord?: SlaRecordView | null;
+  tdxTreeSize?: number | null;
+  layoutId?: string;
+  initialSplitPct?: number;
+  badgeText?: string;
+  hintText?: string;
 }
 
 interface SplitProofVaultSlipProps {
@@ -45,8 +67,8 @@ interface SplitProofVaultSlipProps {
 
 const PRESET_TABS = [
   { id: 'public', label: 'BscScan' },
-  { id: 'split', label: 'Split Veil' },
-  { id: 'private', label: 'Wallet Salt' },
+  { id: 'split', label: 'Split' },
+  { id: 'private', label: 'Preimage' },
 ] as const;
 
 /** Mechanical 60-tick radial chronometer SVG for the 30s on-chain SLA window */
@@ -59,13 +81,18 @@ function MechanicalChronometer({
   totalSec: number;
   state: 'preview' | 'active' | 'expired' | 'breached';
 }) {
-  const size = 94;
+  const size = 90;
   const cx = size / 2;
   const cy = size / 2;
-  const radius = 36;
+  const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const clampedTotal = Math.max(1, totalSec);
-  const ratio = state === 'preview' ? 1 : state === 'breached' ? 0 : Math.min(1, Math.max(0, secondsLeft / clampedTotal));
+  const ratio =
+    state === 'preview'
+      ? 1
+      : state === 'breached'
+        ? 0
+        : Math.min(1, Math.max(0, secondsLeft / clampedTotal));
   const dashOffset = circumference * (1 - ratio);
 
   const arcColor =
@@ -73,14 +100,14 @@ function MechanicalChronometer({
       ? '#FB7185'
       : state === 'active'
         ? '#38BDF8'
-        : 'rgba(147, 197, 253, 0.55)';
+        : 'rgba(147, 197, 253, 0.58)';
 
   const ticks = useMemo(() => {
     return Array.from({ length: 60 }, (_, i) => {
       const angle = (i * 6 - 90) * (Math.PI / 180);
       const isMajor = i % 5 === 0;
-      const rInner = isMajor ? 38.5 : 40.5;
-      const rOuter = 43.5;
+      const rInner = isMajor ? 36.5 : 38.5;
+      const rOuter = 41.5;
       return {
         x1: cx + rInner * Math.cos(angle),
         y1: cy + rInner * Math.sin(angle),
@@ -94,7 +121,7 @@ function MechanicalChronometer({
   return (
     <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={cx} cy={cy} r={45} fill="rgba(8, 13, 28, 0.72)" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+        <circle cx={cx} cy={cy} r={43} fill="rgba(8, 13, 28, 0.72)" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
         {ticks.map((t, idx) => (
           <line
             key={idx}
@@ -125,23 +152,23 @@ function MechanicalChronometer({
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
         {state === 'breached' ? (
           <>
-            <span className="font-mono-num text-[12px] font-semibold tracking-tight text-[#FB7185]">BREACH</span>
-            <span className="font-mono-num text-[8px] uppercase tracking-[0.12em] mt-0.5 text-[#94A3B8]">
+            <span className="font-mono-num text-[11px] font-semibold tracking-tight text-[#FB7185]">BREACH</span>
+            <span className="font-mono-num text-[7.5px] uppercase tracking-[0.12em] mt-0.5 text-[#94A3B8]">
               NOTARIZED
             </span>
           </>
         ) : state === 'expired' ? (
           <>
-            <span className="font-mono-num text-[15px] font-semibold text-[#FB7185]">0s</span>
-            <span className="font-mono-num text-[8px] uppercase tracking-[0.12em] mt-0.5 text-[#FB7185]">EXPIRED</span>
+            <span className="font-mono-num text-[14px] font-semibold text-[#FB7185]">0s</span>
+            <span className="font-mono-num text-[7.5px] uppercase tracking-[0.12em] mt-0.5 text-[#FB7185]">EXPIRED</span>
           </>
         ) : (
           <>
-            <div className="text-[16px] font-semibold leading-none text-white">
+            <div className="text-[15px] font-semibold leading-none text-white">
               <RollingNumber value={state === 'preview' ? `${totalSec}s` : `${secondsLeft}s`} />
             </div>
-            <span className="font-mono-num text-[8px] uppercase tracking-[0.14em] mt-1 text-[#94A3B8]">
-              {state === 'preview' ? 'WINDOW' : 'EXPIRY'}
+            <span className="font-mono-num text-[7.5px] uppercase tracking-[0.14em] mt-1 text-[#94A3B8]">
+              {state === 'preview' ? 'SLA' : 'LEFT'}
             </span>
           </>
         )}
@@ -150,26 +177,25 @@ function MechanicalChronometer({
   );
 }
 
-export function SplitProofVaultSlip({
+/**
+ * Reusable Sculptural Focal Artifact:
+ * Interactive Dark Obsidian Liquid Glass X-Ray plate comparing Public BscScan bytes32
+ * exposure (left) against Wallet-Salt Private Preimage (right).
+ */
+export function SplitProofPlate({
   side,
   quantityBnb,
   limitPriceUsdt,
   slaWindowSec,
-  secondsLeft,
-  slaRecord,
-  hasQuoteAndWitness,
-  hasSigner,
-  anchorLoading,
-  breachLoading,
-  anchorError,
-  disputeBundle,
-  localBundleCheck,
-  tdxTreeSize,
-  onAnchor,
-  onTriggerBreach,
-  onDownloadDispute,
-}: SplitProofVaultSlipProps) {
-  const [splitPct, setSplitPct] = useState(50);
+  secondsLeft = 0,
+  slaRecord = null,
+  tdxTreeSize = null,
+  layoutId = 'xrayPresetBubble',
+  initialSplitPct = 50,
+  badgeText = 'BSC Testnet 97',
+  hintText = 'Drag blade to compare public hash vs. private slip',
+}: SplitProofPlateProps) {
+  const [splitPct, setSplitPct] = useState(initialSplitPct);
   const [isDragging, setIsDragging] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
@@ -249,13 +275,13 @@ export function SplitProofVaultSlip({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Top Preset Bar: Concave Liquid Well Switcher */}
+    <div className="space-y-2.5">
+      {/* Top Preset Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2 text-xs">
-          <span className="font-semibold text-[#0F172A]">UnderbookGuard</span>
+          <span className="font-semibold text-[#0F172A]">Split-Proof Receipt</span>
           <span className="jelly-badge-accent px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-medium">
-            BSC Testnet 97
+            {badgeText}
           </span>
         </div>
 
@@ -263,18 +289,18 @@ export function SplitProofVaultSlip({
           tabs={PRESET_TABS}
           activeId={activePreset}
           onChange={handlePresetChange}
-          layoutId="xrayPresetBubble"
+          layoutId={layoutId}
         />
       </div>
 
-      {/* SCULPTURAL FOCAL ARTIFACT: Floating Dark Obsidian Liquid Glass Split-Proof Notary Plate */}
-      <div className="relative py-3 select-none">
+      {/* Sculptural Dark Obsidian Liquid Glass Plate */}
+      <div className="relative py-2 select-none">
         <div
           ref={cardRef}
           className="obsidian-liquid-glass relative w-full overflow-hidden"
-          style={{ minHeight: 320 }}
+          style={{ minHeight: 304 }}
         >
-          {/* Embossed Luminous Guilloché Filigree */}
+          {/* Embossed Guilloché Filigree */}
           <svg
             aria-hidden="true"
             className="pointer-events-none absolute -top-10 -right-10 w-52 h-52 opacity-[0.1] z-0"
@@ -299,49 +325,49 @@ export function SplitProofVaultSlip({
           </svg>
 
           {/* BASE LAYER (RIGHT OF CRYSTAL BLADE): PRIVATE WALLET SALT PREIMAGE */}
-          <div className="relative z-10 flex flex-col justify-between p-4 sm:p-7 min-h-[316px] sm:min-h-[336px]">
-            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-white/10">
+          <div className="relative z-10 flex flex-col justify-between p-4 sm:p-6 min-h-[304px] sm:min-h-[322px]">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
               <span className="font-mono-num text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] text-[#7DD3FC] truncate">
-                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Wallet Preimage · Preview'}
+                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Your Wallet View'}
               </span>
               <span className="font-mono-num text-[9.5px] sm:text-[10px] text-[#94A3B8] shrink-0">
-                {tdxTreeSize ? `TDX-${tdxTreeSize}` : 'Cache-Safe Salt'}
+                {tdxTreeSize ? `TDX #${tdxTreeSize.toLocaleString()}` : 'Deterministic Salt'}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4 sm:py-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4">
               {/* Left Detail Column (revealed when dragging blade < 45%) */}
               <div className="space-y-2 pr-1 sm:pr-2">
                 <div className="font-mono-num text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#7DD3FC]">
-                  Deterministic Recovery
+                  Cache-Safe Recovery
                 </div>
                 <div className="font-mono-num text-[10px] sm:text-[11px] leading-relaxed text-[#CBD5E1]">
-                  <div>Wallet-signed salt survives cache wipe</div>
+                  <div>Wallet signature re-derives salt anytime</div>
                   <div className="mt-1 truncate text-[#94A3B8]">
                     digest: {(slaRecord?.orderDigest ?? activeCommitment).slice(0, 14)}…
                   </div>
                   <div className="truncate text-[#94A3B8]">
-                    salt: {slaRecord ? `${slaRecord.traderSalt.slice(0, 14)}…` : 'derived on EIP-712'}
+                    salt: {slaRecord ? `${slaRecord.traderSalt.slice(0, 14)}…` : 'EIP-712 derived'}
                   </div>
                 </div>
               </div>
 
               {/* Right Primary Decrypted Ticket */}
-              <div className="pl-2 sm:pl-3 space-y-3 sm:space-y-4">
-                <div className="font-mono-num text-[16px] sm:text-[23px] font-semibold tracking-tight leading-snug text-white">
+              <div className="pl-2 sm:pl-3 space-y-3">
+                <div className="font-mono-num text-[16px] sm:text-[22px] font-semibold tracking-tight leading-snug text-white">
                   <div>{side}</div>
                   <div>
                     <RollingNumber value={formattedQty} /> BNB
                   </div>
-                  <div className="text-[14px] sm:text-[20px] text-[#E0F2FE]">
+                  <div className="text-[14px] sm:text-[19px] text-[#E0F2FE]">
                     @ <RollingNumber value={formattedPrice} /> USDT
                   </div>
                 </div>
 
                 {/* Engraved Stamp + 60-Tick Radial SLA Dial */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                   <div
-                    className="px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-lg border font-mono-num text-[9px] sm:text-[10px] leading-tight shrink-0"
+                    className="px-2 sm:px-2.5 py-1.5 rounded-lg border font-mono-num text-[9px] sm:text-[10px] leading-tight shrink-0"
                     style={{
                       transform: 'rotate(-3deg)',
                       borderColor:
@@ -373,11 +399,11 @@ export function SplitProofVaultSlip({
                           ? 'LOCAL'
                           : slaRecord
                             ? 'ANCHORED'
-                            : 'UNSEALED'}
+                            : 'READY'}
                     </div>
                   </div>
 
-                  <div className="origin-right scale-[0.82] sm:scale-100">
+                  <div className="origin-right scale-[0.84] sm:scale-100">
                     <MechanicalChronometer
                       secondsLeft={secondsLeft}
                       totalSec={slaWindowSec}
@@ -388,34 +414,34 @@ export function SplitProofVaultSlip({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
+            <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
               <span className="truncate">PRIVATE PREIMAGE · CLIENT-ONLY</span>
-              <span className="shrink-0">{slaRecord?.orderRef ? slaRecord.orderRef.slice(0, 14) : 'BNB-USDT · GTC'}</span>
+              <span className="shrink-0">{slaRecord?.orderRef ? slaRecord.orderRef.slice(0, 14) : 'BNB / USDT · GTC'}</span>
             </div>
           </div>
 
-          {/* CLIPPED OVERLAY LAYER (LEFT OF CRYSTAL BLADE): PUBLIC BSCSCAN EXPOSURE */}
+          {/* CLIPPED OVERLAY LAYER (LEFT OF CRYSTAL BLADE): 100% OPAQUE PUBLIC BSCSCAN VIEW */}
           <div
-            className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-7 min-h-[316px] sm:min-h-[336px] pointer-events-none"
+            className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-6 min-h-[304px] sm:min-h-[322px] pointer-events-none"
             style={{
               background: 'linear-gradient(155deg, #182340 0%, #0f172a 58%, #0b1120 100%)',
               clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
               transition: isDragging ? 'none' : 'clip-path 300ms cubic-bezier(0.19, 1, 0.22, 1)',
             }}
           >
-            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
               <span className="font-mono-num text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] text-[#93C5FD] truncate">
-                Split-Proof Slip · BSC97
+                What BscScan Sees
               </span>
               <span className="font-mono-num text-[9.5px] sm:text-[10px] text-[#94A3B8] shrink-0">
-                Public Ledger
+                Public Chain
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4 sm:py-5">
-              <div className="pr-2 sm:pr-3 space-y-2.5 sm:space-y-3">
-                <div className="font-mono-num text-[15px] sm:text-[21px] leading-[1.35] tracking-tight text-[#CBD5E1]">
-                  <div>Public BscScan:</div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4">
+              <div className="pr-2 sm:pr-3 space-y-2.5">
+                <div className="font-mono-num text-[15px] sm:text-[20px] leading-[1.35] tracking-tight text-[#CBD5E1]">
+                  <div>Blinded Hash:</div>
                   <div className="text-white font-semibold">{activeCommitment.slice(0, 10)}…</div>
                   <div className="text-[#93C5FD]">0 bytes leaked</div>
                 </div>
@@ -425,30 +451,30 @@ export function SplitProofVaultSlip({
                 </div>
               </div>
 
-              <div className="pl-2 sm:pl-3 space-y-2 font-mono-num text-[10px] sm:text-[11px] text-[#CBD5E1]">
+              <div className="pl-2 sm:pl-3 space-y-1.5 font-mono-num text-[10px] sm:text-[11px] text-[#CBD5E1]">
                 <div className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#93C5FD]">
-                  On-Chain Struct Exposure
+                  On-Chain Fields
                 </div>
                 <div>
                   <span className="text-[#94A3B8]">recordId: </span>
                   <span className="text-white">{activeRecordId.slice(0, 12)}…</span>
                 </div>
                 <div>
-                  <span className="text-[#94A3B8]">token / side: </span>
-                  <span className="text-[#34D399]">REDACTED (0 B)</span>
+                  <span className="text-[#94A3B8]">pair / side: </span>
+                  <span className="text-[#34D399]">REDACTED</span>
                 </div>
                 <div>
-                  <span className="text-[#94A3B8]">price / size: </span>
-                  <span className="text-[#34D399]">REDACTED (0 B)</span>
+                  <span className="text-[#94A3B8]">size / price: </span>
+                  <span className="text-[#34D399]">REDACTED</span>
                 </div>
                 <div>
                   <span className="text-[#94A3B8]">slaWindow: </span>
-                  <span className="text-white">{slaWindowSec}s immutable</span>
+                  <span className="text-white">{slaWindowSec}s locked</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
+            <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
               <span className="inline-flex items-center gap-1.5 truncate">
                 <Lock className="w-3 h-3 shrink-0 text-[#38BDF8]" />
                 BLINDED KECCAK256
@@ -474,7 +500,7 @@ export function SplitProofVaultSlip({
           />
         </div>
 
-        {/* PROTRUDING LUMINOUS CRYSTAL X-RAY BLADE */}
+        {/* Protruding Luminous Crystal X-Ray Blade */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 bottom-0 z-40 flex items-center justify-center"
@@ -501,146 +527,207 @@ export function SplitProofVaultSlip({
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-[11.5px] px-1 text-[#64748B]">
-        <span>Drag the crystal blade to compare BscScan exposure against wallet preimage</span>
-        <span className="font-mono-num">{splitPct}% veil</span>
+      <div className="flex items-center justify-between text-[11px] px-1 text-[#64748B]">
+        <span>{hintText}</span>
+        <span className="font-mono-num shrink-0">{splitPct}% veil</span>
       </div>
+    </div>
+  );
+}
 
-      {/* LIQUID GLASS NOTARY EXECUTION & DISPUTE DOCK */}
-      <LiquidCard className="p-5 sm:p-6">
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-[14px] font-semibold text-[#0F172A]">Blinded Payout-SLA Notary</h3>
-            <p className="text-xs mt-1 leading-relaxed text-[#475569]">
-              Commits only a salted <code className="font-mono-num">bytes32</code> hash on BSC Testnet so stalled
-              payouts (Dec 8 <code className="font-mono-num">t/42926</code>, Dec 23{' '}
-              <code className="font-mono-num">t/42994</code>) yield cryptographic arbitration proof without exposing
-              order size or price.
-            </p>
-          </div>
+/**
+ * Trade Desk Split-Proof Panel:
+ * Combines the Obsidian SplitProofPlate with a zero-essay, phase-driven Notary Action Bar.
+ */
+export function SplitProofVaultSlip({
+  side,
+  quantityBnb,
+  limitPriceUsdt,
+  slaWindowSec,
+  secondsLeft,
+  slaRecord,
+  hasQuoteAndWitness,
+  hasSigner,
+  anchorLoading,
+  breachLoading,
+  anchorError,
+  disputeBundle,
+  localBundleCheck,
+  tdxTreeSize,
+  onAnchor,
+  onTriggerBreach,
+  onDownloadDispute,
+}: SplitProofVaultSlipProps) {
+  const isBreached = slaRecord?.onChainStatus === 'BREACHED';
+  const canAnchor = hasSigner && hasQuoteAndWitness && !anchorLoading;
 
-          <JellyButton
-            variant="dark"
-            onClick={onAnchor}
-            disabled={anchorLoading || !hasSigner || !hasQuoteAndWitness}
-            className="w-full !py-3"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            {anchorLoading
-              ? 'Signing Deterministic Salt + EIP-712 Anchor…'
-              : slaRecord
-                ? `Re-Anchor Blinded SLA (${slaWindowSec}s Window)`
-                : `Anchor Blinded SLA (${slaWindowSec}s Testnet Window)`}
-          </JellyButton>
+  return (
+    <div className="space-y-4">
+      <SplitProofPlate
+        side={side}
+        quantityBnb={quantityBnb}
+        limitPriceUsdt={limitPriceUsdt}
+        slaWindowSec={slaWindowSec}
+        secondsLeft={secondsLeft}
+        slaRecord={slaRecord}
+        tdxTreeSize={tdxTreeSize}
+        layoutId="deskXrayPresetBubble"
+      />
 
-          {!hasQuoteAndWitness && !slaRecord && (
-            <p className="text-[11.5px] text-[#64748B]">
-              Fetch a live Ed25519 quote &amp; Intel TDX witness root on the left to unlock live BSC Testnet anchoring.
-            </p>
-          )}
-
-          {anchorError && <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2.5 text-xs">{anchorError}</div>}
-
-          {slaRecord && (
-            <div className="pt-3 border-t border-white/75 space-y-3">
-              <div className="liquid-subcard p-3.5 space-y-2 text-xs font-mono-num">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">On-Chain Status</span>
-                  <span
-                    className={
-                      slaRecord.onChainStatus === 'BREACHED'
-                        ? 'jelly-badge-rose px-2.5 py-0.5 rounded-full font-semibold text-[11px]'
-                        : 'jelly-badge-mint px-2.5 py-0.5 rounded-full font-semibold text-[11px]'
-                    }
-                  >
-                    {slaRecord.onChainStatus}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-white/70">
-                  <span className="text-[#64748B]">SLA Deadline</span>
-                  <span className="font-semibold text-[#0F172A]">
-                    {slaRecord.onChainStatus === 'BREACHED'
-                      ? 'Breach Recorded'
-                      : secondsLeft > 0
-                        ? `${secondsLeft}s remaining`
-                        : 'Expired · Ready for Breach'}
-                  </span>
-                </div>
-
-                {slaRecord.registerTxHash && (
-                  <a
-                    href={`https://testnet.bscscan.com/tx/${slaRecord.registerTxHash}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between pt-2 border-t border-white/70 text-[#1D4ED8] hover:underline"
-                  >
-                    <span>Register Tx · {slaRecord.registerTxHash.slice(0, 14)}…</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
-
-                {slaRecord.breachTxHash && (
-                  <a
-                    href={`https://testnet.bscscan.com/tx/${slaRecord.breachTxHash}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between pt-2 border-t border-white/70 text-[#DC2626] hover:underline"
-                  >
-                    <span>Breach Tx · {slaRecord.breachTxHash.slice(0, 14)}…</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
+      {/* PHASE-DRIVEN NOTARY ACTION BAR (Zero Essays — 1 Next Action At Every Stage) */}
+      <LiquidCard className="p-4 sm:p-5">
+        <div className="space-y-3">
+          {/* Phase 0 / 1: Not yet anchored */}
+          {!slaRecord && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[#0F172A]">On-Chain SLA Notary</span>
+                <span
+                  className={`${hasQuoteAndWitness ? 'jelly-badge-mint' : 'jelly-btn-glass text-[#64748B]'} px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-medium`}
+                >
+                  {hasQuoteAndWitness ? 'Ready to anchor' : 'Step 2 · Fetch quote first'}
+                </span>
               </div>
 
               <JellyButton
-                variant="glass"
+                variant={canAnchor ? 'dark' : 'glass'}
+                onClick={onAnchor}
+                disabled={!canAnchor}
+                className="w-full !py-3 !text-[13.5px]"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                {anchorLoading
+                  ? 'Anchoring Blinded Hash on BSC Testnet…'
+                  : `Anchor Blinded SLA (${slaWindowSec}s)`}
+              </JellyButton>
+            </>
+          )}
+
+          {/* Phase 2: Anchored ACTIVE (Ticking or Expired) */}
+          {slaRecord && !isBreached && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num">
+                <div className="flex items-center gap-2">
+                  <span className="jelly-badge-mint px-2.5 py-0.5 rounded-full font-semibold text-[11px]">
+                    {slaRecord.onChainStatus}
+                  </span>
+                  <span className="font-semibold text-[#0F172A]">
+                    {secondsLeft > 0 ? `${secondsLeft}s left` : 'Expired'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {slaRecord.registerTxHash && (
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${slaRecord.registerTxHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11.5px] text-[#1D4ED8] hover:underline"
+                    >
+                      Register Tx
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                  <JellyButton
+                    variant="glass"
+                    onClick={onAnchor}
+                    disabled={anchorLoading || !hasQuoteAndWitness}
+                    className="!px-2.5 !py-1 !text-[11px]"
+                    title="Re-anchor a fresh commitment"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Re-anchor
+                  </JellyButton>
+                </div>
+              </div>
+
+              <JellyButton
+                variant={secondsLeft === 0 ? 'dark' : 'glass'}
                 onClick={onTriggerBreach}
                 disabled={breachLoading || secondsLeft > 0}
-                className="w-full !py-2.5"
-                style={{
-                  color: secondsLeft === 0 ? '#DC2626' : undefined,
-                  borderColor: secondsLeft === 0 ? 'rgba(220, 38, 38, 0.35)' : undefined,
-                }}
+                className="w-full !py-3 !text-[13px]"
+                style={
+                  secondsLeft === 0
+                    ? {
+                        background: 'linear-gradient(145deg, #EF4444 0%, #DC2626 55%, #B91C1C 100%)',
+                        borderColor: 'rgba(255,255,255,0.45)',
+                      }
+                    : undefined
+                }
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
                 {breachLoading
-                  ? 'Recording On-Chain Breach + Fresh TDX Root…'
+                  ? 'Recording Breach + Fresh TDX Root…'
                   : secondsLeft > 0
-                    ? `Wait ${secondsLeft}s for On-Chain SLA Deadline`
-                    : 'Trigger SLA Breach (Replay Dec-2026 t/42926)'}
+                    ? `Wait ${secondsLeft}s for SLA Deadline`
+                    : 'Trigger Breach (Dec-2026 Replay)'}
               </JellyButton>
-
-              {disputeBundle && localBundleCheck && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.94, y: 8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={JELLY_POP}
-                  className="jelly-badge-mint rounded-[20px] p-4 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold inline-flex items-center gap-1.5 text-[#0B746A]">
-                      <ShieldCheck className="w-4 h-4" />
-                      Dispute Evidence Verified
-                    </span>
-                    <span className="font-mono-num text-[11px] text-[#0B746A]">
-                      commit={String(localBundleCheck.commitmentMatches)} · id=
-                      {String(localBundleCheck.recordIdMatches)}
-                    </span>
-                  </div>
-                  <p className="text-[11.5px] leading-relaxed text-[#334155]">
-                    Share privately with NEAR arbitration — proves quote signature, TDX witness root (
-                    <code className="font-mono-num">{disputeBundle.tdxWitnessAtCommit.treeSize}</code> leaves), and BSC
-                    Testnet breach timestamp with zero public forum exposure.
-                  </p>
-                  <JellyButton variant="primary" onClick={onDownloadDispute} className="w-full !py-2.5">
-                    <Download className="w-3.5 h-3.5" />
-                    Download Dispute Evidence Bundle (.json)
-                  </JellyButton>
-                </motion.div>
-              )}
-            </div>
+            </>
           )}
+
+          {/* Phase 3: BREACHED + Verified Dispute Proof */}
+          {slaRecord && isBreached && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={JELLY_POP}
+              className="space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num">
+                <span className="jelly-badge-mint px-2.5 py-1 rounded-full font-semibold inline-flex items-center gap-1.5 text-[11.5px]">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Dispute Proof Verified
+                  {localBundleCheck ? ` · commit=${String(localBundleCheck.commitmentMatches)}` : ''}
+                </span>
+
+                <div className="flex items-center gap-2.5 text-[11.5px]">
+                  {slaRecord.registerTxHash && (
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${slaRecord.registerTxHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[#1D4ED8] hover:underline"
+                    >
+                      Register
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                  {slaRecord.breachTxHash && (
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${slaRecord.breachTxHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[#DC2626] hover:underline"
+                    >
+                      Breach Tx
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {disputeBundle && (
+                  <JellyButton variant="primary" onClick={onDownloadDispute} className="flex-1 !py-3 !text-[13px]">
+                    <Download className="w-3.5 h-3.5" />
+                    Download Dispute Proof (.json)
+                  </JellyButton>
+                )}
+                <JellyButton
+                  variant="glass"
+                  onClick={onAnchor}
+                  disabled={anchorLoading || !hasQuoteAndWitness}
+                  className="!px-3.5 !py-3 !text-xs"
+                  title="Anchor a new blinded SLA commitment"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">New SLA</span>
+                </JellyButton>
+              </div>
+            </motion.div>
+          )}
+
+          {anchorError && <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs">{anchorError}</div>}
         </div>
       </LiquidCard>
     </div>
