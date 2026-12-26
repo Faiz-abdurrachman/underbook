@@ -1,0 +1,99 @@
+{
+  "timestamp": "2026-12-26T18:17:48.086Z",
+  "ephemeralTrader": "0x5f6f9a3ce792092b5f4470b06010b4fc7137bfbc",
+  "tests": {
+    "quote_conf_no_fee": {
+      "status": 201,
+      "ms": 14036,
+      "verifyQuoteSignature": true,
+      "amountInFormatted": "100.0",
+      "amountOutFormatted": "0.21328220507674344",
+      "minAmountOut": "211149383025976005",
+      "error": null
+    },
+    "quote_conf_fee16": {
+      "status": 201,
+      "ms": 1772,
+      "verifyQuoteSignature": true,
+      "amountInFormatted": "100.0",
+      "amountOutFormatted": "0.212894762171890833",
+      "minAmountOut": "210765814550171924",
+      "error": null
+    },
+    "quote_stable_conf_fee6": {
+      "status": 201,
+      "ms": 1680,
+      "verifyQuoteSignature": true,
+      "amountInFormatted": "100.0",
+      "amountOutFormatted": "99.836938",
+      "minAmountOut": "98838568",
+      "error": null
+    },
+    "order_conf_no_fee": {
+      "createStatus": 201,
+      "createMs": 5727,
+      "orderId": "order_kiWZOivZN38UmCfyqlNFq",
+      "fillStatus": "AWAITING_DEPOSIT",
+      "payoutStatus": "NOT_STARTED",
+      "isPayoutStatusFinal": false,
+      "depositAddress": "3e51791d4cccbf0bc405e045d6a3623d5bfd89073e07846bae8326192ade7fe1",
+      "swapView": {
+        "originAsset": "nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near",
+        "destinationAsset": "nep141:bnb.omdep.near",
+        "swapType": "EXACT_OUTPUT",
+        "maxAmountIn": "42000000000000000000",
+        "amountOut": "100000000000000000"
+      },
+      "error": null,
+      "getStatus": 200,
+      "getMs": 736,
+      "cancelStatus": 201,
+      "cancelMs": 943,
+      "cancelFillStatus": "PENDING_CANCEL"
+    },
+    "order_conf_fee16": {
+      "createStatus": 201,
+      "createMs": 3165,
+      "orderId": "order_bTkzh5hXs5Fl4sLWwYkc1",
+      "fillStatus": "AWAITING_DEPOSIT",
+      "payoutStatus": "NOT_STARTED",
+      "isPayoutStatusFinal": false,
+      "depositAddress": "217560dbe795d5a100da11fb625057c5bb600bc37a74e7808787de42f8cc21d9",
+      "swapView": {
+        "originAsset": "nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near",
+        "destinationAsset": "nep141:bnb.omdep.near",
+        "swapType": "EXACT_OUTPUT",
+        "maxAmountIn": "42000000000000000000",
+        "amountOut": "100000000000000000"
+      },
+      "error": null,
+      "getStatus": 200,
+      "getMs": 1211,
+      "cancelStatus": 201,
+      "cancelMs": 1433,
+      "cancelFillStatus": "PENDING_CANCEL"
+    },
+    "order_origin_fee16": {
+      "createStatus": 201,
+      "createMs": 4103,
+      "orderId": "order_113szrNINX4IZ4aL3bNMN",
+      "fillStatus": "AWAITING_DEPOSIT",
+      "payoutStatus": "NOT_STARTED",
+      "isPayoutStatusFinal": false,
+      "depositAddress": "0xc5bfdebDb0Db9eeF7156defe2cdD67a8950962B7",
+      "swapView": {
+        "originAsset": "nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near",
+        "destinationAsset": "nep141:bnb.omdep.near",
+        "swapType": "EXACT_OUTPUT",
+        "maxAmountIn": "42000000000000000000",
+        "amountOut": "100000000000000000"
+      },
+      "error": null,
+      "getStatus": 200,
+      "getMs": 2944,
+      "cancelStatus": 201,
+      "cancelMs": 4204,
+      "cancelFillStatus": "PENDING_CANCEL"
+    }
+  }
+}

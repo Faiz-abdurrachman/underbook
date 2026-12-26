@@ -46,7 +46,19 @@ Tested live across **3 independent Nym Mainnet IPR exit gateways** with **zero C
 
 ---
 
-## 4. Pending Live Items (Awaiting Local `.env.local` & Testnet `tBNB`)
+## 4. Probe 3 — Live Partner `X-API-Key`, `POST /v0/orders` Lifecycle & `#7426` `appFees` Proof (`KILL-2` = **`PASS`**)
 
-1. **Probe 3 (`X-API-Key` Live `POST /v0/orders` + `#7426` `appFees` `fee: 16` / `fee: 6`):** Ready to run via `npm run spike` the moment `NEAR_PARTNER_API_KEY` (`Faiz Labs` Distribution Channel key) is saved into local `.env.local` (gitignored).
-2. **Probe 5 (`UnderbookGuard.sol` Live BSC Testnet Chain ID 97 Deploy & BscScan Verification):** Ready to broadcast the moment `≥ 0.1–0.3 tBNB` lands on `0x270A4C4619dE984cdb44CfC5D08C0D4fa07e3Ceb`.
+Executed live via `node scripts/probe3-partner-orders.mjs` over Nym Mainnet IPR (`5Gg4Bbra...`, `12.4s` setup, `$0` mainnet capital; raw redacted artifact in [`docs/probe3-partner-result.json`](./probe3-partner-result.json)):
+
+| Live Test (All via `@nymproject/mix-fetch@3.1.2`) | HTTP Status | Latency | Verified Cryptographic Result |
+|---|---|---:|---|
+| `POST /v0/quote` (`CONFIDENTIAL_INTENTS`, `advanced`, `0` fee) | **`201`** | `14,036 ms` (cold) | `verifyQuoteSignature() === true` · `out = 0.213282 BNB` |
+| `POST /v0/quote` (`CONFIDENTIAL_INTENTS`, `advanced`, `appFees: fee: 16`) | **`201`** | **`1,772 ms`** | `verifyQuoteSignature() === true` · `out = 0.212895 BNB` (**`#7426` SOLVED:** live fee delta confirmed on `CONFIDENTIAL_INTENTS`!) |
+| `POST /v0/quote` (`BSC USDT → Arbitrum USDC`, `CONFIDENTIAL_INTENTS`, `fee: 6`) | **`201`** | **`1,680 ms`** | `verifyQuoteSignature() === true` · `out = 99.836938 USDC` (v2 Arbitrum route live!) |
+| `POST /v0/orders` (`CONFIDENTIAL_INTENTS`, `advanced`, `$0` bal) | **`201 → 200 → 201`** | `5.7s / 736ms / 943ms` | Created `order_kiWZOivZN38UmCfyqlNFq` (`AWAITING_DEPOSIT`) → `GET` → `CANCEL` (`PENDING_CANCEL`) |
+| `POST /v0/orders` (`CONFIDENTIAL_INTENTS`, `advanced`, `appFees: fee: 16`, `$0` bal) | **`201 → 200 → 201`** | `3.1s / 1.2s / 1.4s` | Created `order_bTkzh5hXs5Fl4sLWwYkc1` (`AWAITING_DEPOSIT`) → `GET` → `CANCEL` (`PENDING_CANCEL`) |
+| `POST /v0/orders` (`ORIGIN_CHAIN`, `advanced`, `appFees: fee: 16`, `$0` bal) | **`201 → 200 → 201`** | `4.1s / 2.9s / 4.2s` | Created `order_113szrNINX4IZ4aL3bNMN` (`AWAITING_DEPOSIT`) → `GET` → `CANCEL` (`PENDING_CANCEL`) |
+
+## 5. Final Pending Go-Live Item
+
+- **Probe 5 (`UnderbookGuard.sol` Live BSC Testnet Chain ID 97 Deploy & BscScan Verification):** Ready to broadcast the moment `≥ 0.1–0.3 tBNB` lands on `0x270A4C4619dE984cdb44CfC5D08C0D4fa07e3Ceb`.
