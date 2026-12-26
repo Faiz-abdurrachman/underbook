@@ -77,51 +77,37 @@ export async function ensureNymTunnel(options?: {
   initPromise = (async () => {
     try {
       const mod = await import('@nymproject/mix-fetch');
-      const candidates: Array<string | undefined> = options?.preferredIpr
-        ? [options.preferredIpr, VERIFIED_FAST_IPRS[0], undefined]
-        : [VERIFIED_FAST_IPRS[0], VERIFIED_FAST_IPRS[1], undefined, VERIFIED_FAST_IPRS[2]];
+      const setupOpts: Record<string, unknown> = {
+        connectTimeoutMs: options?.connectTimeoutMs ?? 25_000,
+      };
+      if (options?.preferredIpr) {
+        setupOpts.preferredIpr = options.preferredIpr;
+        telemetry.preferredIpr = options.preferredIpr;
+      } else {
+        telemetry.preferredIpr = 'auto-discovered';
+      }
 
-      let lastErr: unknown = null;
-      for (let i = 0; i < candidates.length; i++) {
-        const ipr = candidates[i];
-        const setupOpts: Record<string, unknown> = {
-          connectTimeoutMs: options?.connectTimeoutMs ?? 20_000,
-        };
-        if (ipr) setupOpts.preferredIpr = ipr;
-        telemetry.preferredIpr = ipr ?? 'auto-discovered';
+      // smolmix-wasm allows setupMixTunnel() strictly ONCE per WASM module instance.
+      // Never call disconnectMixTunnel() during SPA lifecycle.
+      await mod.setupMixTunnel(setupOpts as Parameters<typeof mod.setupMixTunnel>[0]);
+
+      const mixFn = mod.mixFetch as MixFetchFn;
+      cachedMixFetch = mixFn;
+      telemetry.setupMs = Math.round(performance.now() - t0);
+
+      if (options?.warmUp !== false) {
+        telemetry.status = 'warming';
+        notify();
         try {
-          await mod.setupMixTunnel(setupOpts as Parameters<typeof mod.setupMixTunnel>[0]);
-          const mixFn = mod.mixFetch as MixFetchFn;
-
-          // Verify real outbound HTTP egress before declaring ready (evicts blackholed IPR exits)
-          if (options?.warmUp !== false) {
-            telemetry.status = 'warming';
-            notify();
-            const r = await mixFn('https://api.ipify.org?format=json', {
-              signal: AbortSignal.timeout(14_000),
-            });
-            const j = (await r.json()) as { ip?: string };
-            if (!j?.ip) throw new Error('IPR egress probe returned empty IP');
-            telemetry.exitIp = j.ip;
-          }
-
-          cachedMixFetch = mixFn;
-          telemetry.setupMs = Math.round(performance.now() - t0);
-          lastErr = null;
-          break;
-        } catch (err) {
-          lastErr = err;
-          try {
-            await mod.disconnectMixTunnel();
-          } catch {
-            // ignore disconnect errors during IPR failover
-          }
-          if (i < candidates.length - 1) {
-            await new Promise((r) => setTimeout(r, 800));
-          }
+          const r = await mixFn('https://api.ipify.org?format=json', {
+            signal: AbortSignal.timeout(35_000),
+          });
+          const j = (await r.json()) as { ip?: string };
+          if (j?.ip) telemetry.exitIp = j.ip;
+        } catch {
+          // Tunnel itself is initialized and ready; exit IP can be probed again in Tab 2
         }
       }
-      if (lastErr || !cachedMixFetch) throw lastErr ?? new Error('Failed to establish working Nym IPR exit');
 
       telemetry.status = 'ready';
       telemetry.warmedAt = new Date().toISOString();
