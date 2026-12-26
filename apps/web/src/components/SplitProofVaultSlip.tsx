@@ -398,8 +398,7 @@ export function SplitProofVaultSlip({
           <div
             className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-7 min-h-[316px] sm:min-h-[336px] pointer-events-none"
             style={{
-              background:
-                'linear-gradient(155deg, rgba(28, 39, 68, 0.96) 0%, rgba(15, 22, 42, 0.98) 58%, rgba(12, 18, 36, 0.98) 100%)',
+              background: 'linear-gradient(155deg, #182340 0%, #0f172a 58%, #0b1120 100%)',
               clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
               transition: isDragging ? 'none' : 'clip-path 300ms cubic-bezier(0.19, 1, 0.22, 1)',
             }}
