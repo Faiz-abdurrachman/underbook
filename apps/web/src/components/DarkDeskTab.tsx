@@ -2,9 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronDown,
+  Download,
+  ExternalLink,
   Lock,
+  RefreshCw,
+  RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -44,7 +50,7 @@ import { solveHashcashPow } from '../lib/pow';
 import type { ActiveSigner } from '../lib/wallet';
 import { JellyButton, LiquidCard, LiquidSubcard, LiquidTabBar } from './LiquidPrimitives';
 import { RollingNumber } from './RollingNumber';
-import { SplitProofVaultSlip, type SlaRecordView } from './SplitProofVaultSlip';
+import { SplitProofPlate, type SlaRecordView } from './SplitProofVaultSlip';
 
 interface DarkDeskTabProps {
   signer: ActiveSigner | null;
@@ -71,6 +77,8 @@ const MODE_TABS = [
   { id: 'RESTING_GTC_CONFIDENTIAL_ORDER', label: 'Dark GTC', dotColor: '#0D9488' },
   { id: 'INSTANT_FOREIGN_SWAP', label: '1-Hop', dotColor: '#DC2626' },
 ] as const;
+
+const FLOW_STEPS = ['Connect', 'Quote', 'Anchor', 'Proof'] as const;
 
 export function DarkDeskTab({
   signer,
@@ -614,15 +622,28 @@ export function DarkDeskTab({
     URL.revokeObjectURL(url);
   }
 
+  function handleResetOrderFlow() {
+    setSlaRecord(null);
+    setDisputeBundle(null);
+    setAnchorError(null);
+    setQuoteError(null);
+    setOrderError(null);
+    setStagedOrder(null);
+  }
+
   const secondsLeft = slaRecord ? Math.max(0, slaRecord.slaDeadlineUnix - nowSec) : 0;
+  const isBreached = slaRecord?.onChainStatus === 'BREACHED';
   const localBundleCheck = disputeBundle ? verifyDisputeBundleLocally(disputeBundle) : null;
 
-  const riskBadgeCls =
+  // Linear step progress (0=Connect, 1=Quote, 2=Anchor, 3=Proof)
+  const currentStepIdx = !signer ? 0 : !quoteResult ? 1 : !slaRecord ? 2 : 3;
+
+  const riskColor =
     correlation.grade === 'LOW_RISK'
-      ? 'jelly-badge-mint'
+      ? '#0B746A'
       : correlation.grade === 'MEDIUM_RISK'
-        ? 'jelly-badge-amber'
-        : 'jelly-badge-rose';
+        ? '#B45309'
+        : '#DC2626';
 
   const riskShortLabel =
     correlation.grade === 'LOW_RISK'
@@ -631,47 +652,259 @@ export function DarkDeskTab({
         ? 'Moderate'
         : 'Exposed';
 
+  const activeError = authError || quoteError || anchorError || orderError;
+
   return (
-    <div className="space-y-5">
-      {authError && <div className="jelly-badge-rose rounded-[18px] px-4 py-2.5 text-xs">{authError}</div>}
+    <div className="max-w-[540px] mx-auto space-y-6 pb-4">
+      {/* CENTERED CALM HEADER (Exact stake.lido.fi Rhythm) */}
+      <div className="text-center space-y-2 pt-1">
+        <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] text-[#0F172A]">
+          Dark Limit Desk
+        </h1>
+        <p className="text-[13.5px] text-[#475569]">
+          Stage private BNB/USDT orders and notarize your {slaWindowSec}s payout SLA
+        </p>
 
-      {/* TWO-COLUMN ULTRA-CLEAN TRADE DESK (5/12 Order Card | 7/12 Obsidian Split-Proof Slip) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN (5/12): Calm Aave/Family Order Card — Zero Essays */}
-        <section className="lg:col-span-5 space-y-3.5">
-          <LiquidCard className="p-5 sm:p-6">
-            <div className="space-y-4">
-              {/* Crisp Header: Pair + Clickable Privacy Score Chip */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-baseline gap-2 min-w-0">
-                  <h1 className="text-[19px] sm:text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A] whitespace-nowrap">
-                    BNB / USDT
-                  </h1>
-                  <span className="font-mono-num text-[11px] text-[#64748B] shrink-0">GTC</span>
+        {/* Subtle 4-Step Linear Progress Indicator */}
+        <div className="inline-flex items-center gap-1.5 pt-1 text-[11px] font-mono-num">
+          {FLOW_STEPS.map((label, idx) => {
+            const done = idx < currentStepIdx || (idx === 3 && isBreached);
+            const active = idx === currentStepIdx && !isBreached;
+            return (
+              <div key={label} className="inline-flex items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full transition-colors ${
+                    done
+                      ? 'jelly-badge-mint font-semibold'
+                      : active
+                        ? 'jelly-badge-accent font-semibold'
+                        : 'text-[#64748B]'
+                  }`}
+                >
+                  {done && <Check className="w-2.5 h-2.5" />}
+                  {label}
+                </span>
+                {idx < FLOW_STEPS.length - 1 && <span className="text-[#CBD5E1]">›</span>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* CARD 1: SINGLE-FOCUS TRADE & NOTARY ACTION CARD (stake.lido.fi Style) */}
+      <LiquidCard className="p-5 sm:p-6">
+        <div className="space-y-4">
+          {/* Compact Top Switches: Buy/Sell + Dark GTC/1-Hop */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div className="sm:col-span-5">
+              <LiquidTabBar
+                tabs={SIDE_TABS}
+                activeId={side}
+                onChange={setSide}
+                layoutId="deskSideBubble"
+                fullWidth
+                className="w-full"
+              />
+            </div>
+            <div className="sm:col-span-7">
+              <LiquidTabBar
+                tabs={MODE_TABS}
+                activeId={orderMode}
+                onChange={setOrderMode}
+                layoutId="deskModeBubble"
+                fullWidth
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          {/* Clean Input Cushions */}
+          <div className="space-y-2.5">
+            <LiquidSubcard className="px-4 py-3.5">
+              <div className="flex items-center justify-between text-[12px] text-[#64748B]">
+                <label htmlFor="qty-bnb" className="font-medium">
+                  Order size
+                </label>
+                <span className="font-mono-num">
+                  ≈ $<RollingNumber value={notionalUsdt} />
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-2 mt-1">
+                <input
+                  id="qty-bnb"
+                  type="text"
+                  inputMode="decimal"
+                  value={quantityBnb}
+                  onChange={(e) => setQuantityBnb(e.target.value)}
+                  className="w-full bg-transparent border-0 p-0 text-[26px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
+                  placeholder="0.20"
+                />
+                <span className="font-mono-num text-xs font-semibold text-[#475569] shrink-0">BNB</span>
+              </div>
+            </LiquidSubcard>
+
+            <div className="grid grid-cols-12 gap-2.5">
+              <LiquidSubcard className="col-span-7 px-4 py-3">
+                <label htmlFor="limit-price" className="block text-[11.5px] font-medium text-[#64748B]">
+                  Limit price
+                </label>
+                <div className="flex items-baseline justify-between gap-1.5 mt-1">
+                  <input
+                    id="limit-price"
+                    type="text"
+                    inputMode="decimal"
+                    value={limitPriceUsdt}
+                    onChange={(e) => setLimitPriceUsdt(e.target.value)}
+                    className="w-full bg-transparent border-0 p-0 text-[18px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
+                    placeholder="450"
+                  />
+                  <span className="font-mono-num text-xs font-semibold text-[#475569] shrink-0">USDT</span>
                 </div>
+              </LiquidSubcard>
 
+              <LiquidSubcard className="col-span-5 px-3.5 py-3">
+                <label htmlFor="sla-window" className="block text-[11.5px] font-medium text-[#64748B]">
+                  SLA window
+                </label>
+                <div className="flex items-baseline justify-between gap-1 mt-1">
+                  <input
+                    id="sla-window"
+                    type="number"
+                    min={30}
+                    max={2592000}
+                    value={slaWindowSec}
+                    onChange={(e) => setSlaWindowSec(Math.max(30, Number(e.target.value) || 30))}
+                    className="w-full bg-transparent border-0 p-0 text-[18px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
+                  />
+                  <span className="font-mono-num text-xs font-semibold text-[#475569] shrink-0">sec</span>
+                </div>
+              </LiquidSubcard>
+            </div>
+          </div>
+
+          {/* ONE UNMISTAKABLE SMART PRIMARY CTA (Guides User Automatically Through All 5 Phases) */}
+          <div className="space-y-2 pt-0.5">
+            {!signer ? (
+              <>
+                <JellyButton variant="primary" onClick={onLaunchSandbox} className="w-full !py-3.5 !text-[14px]">
+                  <Sparkles className="w-4 h-4" />
+                  Start 1-Click Sandbox
+                </JellyButton>
+                <button
+                  type="button"
+                  onClick={onConnectWallet}
+                  className="w-full py-1 text-[12px] font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer"
+                >
+                  Or connect browser wallet (EIP-1193)
+                </button>
+              </>
+            ) : !quoteResult || !tdxCommit ? (
+              <JellyButton
+                variant="primary"
+                onClick={handleFetchQuoteAndWitness}
+                disabled={quoteLoading}
+                className="w-full !py-3.5 !text-[14px]"
+              >
+                <Lock className="w-4 h-4" />
+                {quoteLoading ? 'Verifying Quote + Intel TDX…' : 'Fetch Verified Quote'}
+              </JellyButton>
+            ) : !slaRecord ? (
+              <JellyButton
+                variant="dark"
+                onClick={handleAnchorBlindedSla}
+                disabled={anchorLoading}
+                className="w-full !py-3.5 !text-[14px]"
+              >
+                <Lock className="w-4 h-4" />
+                {anchorLoading
+                  ? 'Anchoring Blinded Hash on BSC Testnet…'
+                  : `Anchor Blinded SLA (${slaWindowSec}s)`}
+              </JellyButton>
+            ) : !isBreached ? (
+              <JellyButton
+                variant={secondsLeft === 0 ? 'dark' : 'glass'}
+                onClick={handleTriggerBreachAndExport}
+                disabled={breachLoading || secondsLeft > 0}
+                className="w-full !py-3.5 !text-[14px]"
+                style={
+                  secondsLeft === 0
+                    ? {
+                        background: 'linear-gradient(145deg, #EF4444 0%, #DC2626 55%, #B91C1C 100%)',
+                        borderColor: 'rgba(255,255,255,0.45)',
+                      }
+                    : undefined
+                }
+              >
+                <ShieldAlert className="w-4 h-4" />
+                {breachLoading
+                  ? 'Recording Breach + Fresh TDX Root…'
+                  : secondsLeft > 0
+                    ? `Wait ${secondsLeft}s for SLA Deadline`
+                    : 'Trigger Breach (Dec-2026 Replay)'}
+              </JellyButton>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={JELLY_POP}
+                className="flex items-center gap-2"
+              >
+                <JellyButton variant="primary" onClick={downloadDisputeJson} className="flex-1 !py-3.5 !text-[14px]">
+                  <Download className="w-4 h-4" />
+                  Download Dispute Proof (.json)
+                </JellyButton>
+                <JellyButton
+                  variant="glass"
+                  onClick={handleResetOrderFlow}
+                  className="!px-3.5 !py-3.5 !text-xs"
+                  title="Start a fresh dark order"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </JellyButton>
+              </motion.div>
+            )}
+
+            {/* Quiet sync line only while Private Shard authenticates */}
+            {signer && !authResult && (
+              <div className="text-center font-mono-num text-[11px] text-[#64748B]">
+                {authLoading
+                  ? 'Authenticating Private Shard via Nym…'
+                  : tunnel.status !== 'ready'
+                    ? 'Warming 3-hop Nym tunnel…'
+                    : 'Ready for Private Shard session'}
+              </div>
+            )}
+          </div>
+
+          {activeError && (
+            <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs">{activeError}</div>
+          )}
+
+          {/* CLEAN LIDO-STYLE SUMMARY ROWS BELOW BUTTON */}
+          <div className="pt-3 border-t border-white/80 space-y-2.5 text-[12.5px]">
+            {/* Row 1: Privacy Score (Clickable Progressive Disclosure) */}
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#64748B]">Privacy score</span>
                 <button
                   type="button"
                   onClick={() => setShowCorrelationFactors((v) => !v)}
                   aria-expanded={showCorrelationFactors}
-                  className={`${riskBadgeCls} inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono-num text-[11px] sm:text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95`}
-                  title="Inspect NEAR ToS §7.1 correlation factors"
+                  className="inline-flex items-center gap-1 font-mono-num font-semibold cursor-pointer hover:underline"
+                  style={{ color: riskColor }}
                 >
                   {correlation.grade === 'LOW_RISK' ? (
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <ShieldCheck className="w-3.5 h-3.5" />
                   ) : (
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <AlertTriangle className="w-3.5 h-3.5" />
                   )}
-                  <span>
-                    <RollingNumber value={correlation.score} />/100 {riskShortLabel}
-                  </span>
+                  <RollingNumber value={correlation.score} />/100 {riskShortLabel}
                   <ChevronDown
-                    className={`w-3 h-3 shrink-0 transition-transform duration-200 ${showCorrelationFactors ? 'rotate-180' : ''}`}
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${showCorrelationFactors ? 'rotate-180' : ''}`}
                   />
                 </button>
               </div>
 
-              {/* Progressive Disclosure: 4 NEAR ToS §7.1 Factors (Expanded only on click) */}
               <AnimatePresence initial={false}>
                 {showCorrelationFactors && (
                   <motion.div
@@ -681,311 +914,216 @@ export function DarkDeskTab({
                     transition={JELLY_GENTLE}
                     className="overflow-hidden"
                   >
-                    <div className="liquid-subcard p-3.5 space-y-1.5 text-[11.5px] text-[#475569]">
-                      <div className="font-semibold text-[#0F172A] text-[11px] uppercase tracking-wider">
-                        NEAR ToS §7.1 Privacy Factors
-                      </div>
-                      <ul className="space-y-1.5">
-                        {correlation.factors.map((f) => (
-                          <li key={f.label} className="flex items-start gap-2">
-                            <span
-                              className="font-mono-num text-[10px] font-semibold uppercase mt-0.5 shrink-0"
-                              style={{
-                                color:
-                                  f.status === 'pass'
-                                    ? '#0D9488'
-                                    : f.status === 'fail'
-                                      ? '#DC2626'
-                                      : '#B45309',
-                              }}
-                            >
-                              [{f.status}]
-                            </span>
-                            <span>
-                              <strong className="text-[#0F172A]">{f.label}:</strong> {f.detail}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Compact Side + Execution Mode Switches */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <div className="sm:col-span-5">
-                  <LiquidTabBar
-                    tabs={SIDE_TABS}
-                    activeId={side}
-                    onChange={setSide}
-                    layoutId="orderSideBubble"
-                    fullWidth
-                    className="w-full"
-                  />
-                </div>
-                <div className="sm:col-span-7">
-                  <LiquidTabBar
-                    tabs={MODE_TABS}
-                    activeId={orderMode}
-                    onChange={setOrderMode}
-                    layoutId="orderModeBubble"
-                    fullWidth
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              {/* Clean Input Cushions */}
-              <div className="space-y-2.5">
-                <LiquidSubcard className="px-4 py-3.5">
-                  <div className="flex items-center justify-between text-[12px] text-[#64748B]">
-                    <label htmlFor="qty-bnb" className="font-medium">
-                      Size
-                    </label>
-                    <span className="font-mono-num">
-                      ≈ $<RollingNumber value={notionalUsdt} />
-                    </span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-2 mt-1">
-                    <input
-                      id="qty-bnb"
-                      type="text"
-                      inputMode="decimal"
-                      value={quantityBnb}
-                      onChange={(e) => setQuantityBnb(e.target.value)}
-                      className="w-full bg-transparent border-0 p-0 text-[24px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
-                      placeholder="0.20"
-                    />
-                    <span className="font-mono-num text-xs font-semibold text-[#475569] shrink-0">BNB</span>
-                  </div>
-                </LiquidSubcard>
-
-                <div className="grid grid-cols-12 gap-2.5">
-                  <LiquidSubcard className="col-span-7 px-4 py-3">
-                    <label htmlFor="limit-price" className="block text-[11.5px] font-medium text-[#64748B]">
-                      Limit price
-                    </label>
-                    <div className="flex items-baseline justify-between gap-1.5 mt-1">
-                      <input
-                        id="limit-price"
-                        type="text"
-                        inputMode="decimal"
-                        value={limitPriceUsdt}
-                        onChange={(e) => setLimitPriceUsdt(e.target.value)}
-                        className="w-full bg-transparent border-0 p-0 text-[18px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
-                        placeholder="450"
-                      />
-                      <span className="font-mono-num text-xs font-semibold text-[#475569] shrink-0">USDT</span>
-                    </div>
-                  </LiquidSubcard>
-
-                  <LiquidSubcard className="col-span-5 px-3.5 py-3">
-                    <label htmlFor="sla-window" className="block text-[11.5px] font-medium text-[#64748B]">
-                      SLA timer
-                    </label>
-                    <div className="flex items-baseline justify-between gap-1 mt-1">
-                      <input
-                        id="sla-window"
-                        type="number"
-                        min={30}
-                        max={2592000}
-                        value={slaWindowSec}
-                        onChange={(e) => setSlaWindowSec(Math.max(30, Number(e.target.value) || 30))}
-                        className="w-full bg-transparent border-0 p-0 text-[18px] font-semibold font-mono-num text-[#0F172A] focus:outline-none"
-                      />
-                      <span className="font-mono-num text-xs font-semibold text-[#475569] shrink-0">sec</span>
-                    </div>
-                  </LiquidSubcard>
-                </div>
-              </div>
-
-              {/* ONE Unmistakable Primary Action */}
-              <div className="space-y-2 pt-1">
-                {!signer ? (
-                  <>
-                    <JellyButton variant="primary" onClick={onLaunchSandbox} className="w-full !py-3 !text-[13.5px]">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Start 1-Click Sandbox
-                    </JellyButton>
-                    <button
-                      type="button"
-                      onClick={onConnectWallet}
-                      className="w-full py-1.5 text-[12px] font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer"
-                    >
-                      Or connect browser wallet (EIP-1193)
-                    </button>
-                  </>
-                ) : (
-                  <JellyButton
-                    variant="primary"
-                    onClick={handleFetchQuoteAndWitness}
-                    disabled={quoteLoading}
-                    className="w-full !py-3 !text-[13.5px]"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    {quoteLoading
-                      ? 'Verifying Quote + Intel TDX…'
-                      : quoteResult
-                        ? 'Refresh Verified Quote'
-                        : 'Fetch Verified Quote'}
-                  </JellyButton>
-                )}
-
-                {/* Subtle live Shard sync line only while authenticating */}
-                {signer && !authResult && (
-                  <div className="text-center font-mono-num text-[11px] text-[#64748B]">
-                    {authLoading
-                      ? 'Authenticating Private Shard via Nym…'
-                      : tunnel.status !== 'ready'
-                        ? 'Warming 3-hop Nym tunnel…'
-                        : 'Ready for Private Shard session'}
-                  </div>
-                )}
-              </div>
-
-              {quoteError && <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs">{quoteError}</div>}
-
-              {/* Compact Verified Quote Strip + Collapsible Proof / Live Order Drawer */}
-              <AnimatePresence>
-                {quoteResult && tdxCommit && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.96, y: 6 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={JELLY_POP}
-                    className="pt-3 border-t border-white/75 space-y-2.5 text-xs"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setShowQuoteDetails((v) => !v)}
-                      aria-expanded={showQuoteDetails}
-                      className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
-                    >
-                      <span className="jelly-badge-mint px-2.5 py-1 rounded-full font-semibold inline-flex items-center gap-1.5 text-[11px] whitespace-nowrap">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Ed25519 Verified · TDX {tdxCommit.treeSize.toLocaleString()}
-                      </span>
-
-                      <span className="inline-flex items-center gap-1 font-mono-num text-[11px] text-[#475569] group-hover:text-[#0F172A]">
-                        {quoteResult.latencyMs} ms
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 transition-transform duration-200 ${showQuoteDetails ? 'rotate-180' : ''}`}
-                        />
-                      </span>
-                    </button>
-
-                    <AnimatePresence initial={false}>
-                      {showQuoteDetails && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={JELLY_GENTLE}
-                          className="overflow-hidden space-y-2.5 pt-1"
-                        >
-                          <div className="grid grid-cols-2 gap-2 font-mono-num text-[11px]">
-                            <LiquidSubcard className="p-2.5 !rounded-[14px]">
-                              <div className="text-[10px] text-[#64748B]">In</div>
-                              <div className="font-semibold mt-0.5 truncate text-[#0F172A]">
-                                {quoteResult.amountInFormatted}
-                              </div>
-                            </LiquidSubcard>
-                            <LiquidSubcard className="p-2.5 !rounded-[14px]">
-                              <div className="text-[10px] text-[#64748B]">Est. out</div>
-                              <div className="font-semibold mt-0.5 truncate text-[#0F172A]">
-                                {quoteResult.amountOutFormatted}
-                              </div>
-                            </LiquidSubcard>
-                          </div>
-
-                          <LiquidSubcard className="p-2.5 !rounded-[14px] font-mono-num text-[10px] space-y-1 break-all text-[#475569]">
-                            <div>Server IPR: {quoteResult.serverExitIp || 'warm'}</div>
-                            <div>Sig: {quoteResult.signature.slice(0, 44)}…</div>
-                            <div>TDX Root: {tdxCommit.rootHashBytes32.slice(0, 44)}…</div>
-                          </LiquidSubcard>
-
-                          <JellyButton
-                            variant="glass"
-                            onClick={handleStageConfidentialOrder}
-                            disabled={orderLoading || !apiHealth?.partnerApiKeyConfigured}
-                            className="w-full !py-2 !text-xs"
+                    <ul className="liquid-subcard mt-2.5 p-3 space-y-1.5 text-[11px] text-[#475569]">
+                      {correlation.factors.map((f) => (
+                        <li key={f.label} className="flex items-start gap-2">
+                          <span
+                            className="font-mono-num text-[10px] font-semibold uppercase mt-0.5 shrink-0"
+                            style={{
+                              color:
+                                f.status === 'pass'
+                                  ? '#0D9488'
+                                  : f.status === 'fail'
+                                    ? '#DC2626'
+                                    : '#B45309',
+                            }}
                           >
-                            {orderLoading ? 'Staging POST /v0/orders…' : 'Stage Live GTC Order (POST /v0/orders)'}
-                          </JellyButton>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                            [{f.status}]
+                          </span>
+                          <span>
+                            <strong className="text-[#0F172A]">{f.label}:</strong> {f.detail}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </motion.div>
                 )}
               </AnimatePresence>
+            </div>
 
-              {orderError && (
-                <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs">
-                  POST /v0/orders: {orderError}
+            {/* Row 2: Quote & TEE Witness (Clickable Drawer with Raw Proofs + Stage Live Order) */}
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#64748B]">Quote &amp; TEE witness</span>
+                {quoteResult && tdxCommit ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuoteDetails((v) => !v)}
+                    aria-expanded={showQuoteDetails}
+                    className="inline-flex items-center gap-1 font-mono-num font-semibold text-[#0B746A] cursor-pointer hover:underline"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Ed25519 · TDX #{tdxCommit.treeSize.toLocaleString()}
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${showQuoteDetails ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                ) : (
+                  <span className="font-mono-num text-[#64748B]">Pending quote</span>
+                )}
+              </div>
+
+              <AnimatePresence initial={false}>
+                {showQuoteDetails && quoteResult && tdxCommit && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={JELLY_GENTLE}
+                    className="overflow-hidden"
+                  >
+                    <div className="liquid-subcard mt-2.5 p-3 space-y-2.5 text-[11px] font-mono-num">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <div className="text-[10px] text-[#64748B]">Amount in</div>
+                          <div className="font-semibold text-[#0F172A] truncate">{quoteResult.amountInFormatted}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-[#64748B]">Est. out</div>
+                          <div className="font-semibold text-[#0F172A] truncate">{quoteResult.amountOutFormatted}</div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-white/75 space-y-0.5 text-[10px] text-[#475569] break-all">
+                        <div>Server IPR: {quoteResult.serverExitIp || 'warm'} ({quoteResult.latencyMs} ms)</div>
+                        <div>Sig: {quoteResult.signature.slice(0, 42)}…</div>
+                        <div>TDX Root: {tdxCommit.rootHashBytes32.slice(0, 42)}…</div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <JellyButton
+                          variant="glass"
+                          onClick={handleFetchQuoteAndWitness}
+                          disabled={quoteLoading}
+                          className="!py-1.5 !px-3 !text-[11px]"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${quoteLoading ? 'animate-spin' : ''}`} />
+                          Refresh Quote
+                        </JellyButton>
+                        <JellyButton
+                          variant="glass"
+                          onClick={handleStageConfidentialOrder}
+                          disabled={orderLoading || !apiHealth?.partnerApiKeyConfigured}
+                          className="!py-1.5 !px-3 !text-[11px]"
+                        >
+                          {orderLoading ? 'Staging…' : 'Stage POST /v0/orders'}
+                        </JellyButton>
+                      </div>
+
+                      {stagedOrder && (
+                        <div className="pt-2 border-t border-white/75 flex items-center justify-between gap-2 text-[11px]">
+                          <span className="text-[#0B746A] font-semibold truncate">
+                            Order {stagedOrder.order.id.slice(0, 12)}… ({stagedOrder.order.fillStatus})
+                          </span>
+                          {!stagedOrder.cancelled ? (
+                            <button
+                              type="button"
+                              onClick={handleCancelStagedOrder}
+                              disabled={orderLoading}
+                              className="text-[#DC2626] hover:underline cursor-pointer shrink-0"
+                            >
+                              Cancel (HMAC)
+                            </button>
+                          ) : (
+                            <span className="text-[#B45309] shrink-0">CANCELLED</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Row 3: On-Chain Exposure */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B]">On-chain exposure</span>
+              <span className="font-mono-num font-medium text-[#0F172A]">0 bytes (Blinded Keccak256)</span>
+            </div>
+
+            {/* Row 4: SLA Notary Contract & Live Tx Links */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B]">SLA notary</span>
+              {!slaRecord ? (
+                <a
+                  href={`https://testnet.bscscan.com/address/${effectiveGuardAddr}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-mono-num text-[#1D4ED8] hover:underline"
+                >
+                  BSC97 {effectiveGuardAddr.slice(0, 6)}…{effectiveGuardAddr.slice(-4)}
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              ) : (
+                <div className="flex items-center gap-2 font-mono-num text-[11.5px]">
+                  {localBundleCheck && (
+                    <span className="text-[#0B746A] font-semibold">
+                      commit={String(localBundleCheck.commitmentMatches)}
+                    </span>
+                  )}
+                  {slaRecord.registerTxHash && (
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${slaRecord.registerTxHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-0.5 text-[#1D4ED8] hover:underline"
+                    >
+                      Register Tx
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                  {slaRecord.breachTxHash && (
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${slaRecord.breachTxHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-0.5 text-[#DC2626] hover:underline"
+                    >
+                      Breach Tx
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                  {!isBreached && (
+                    <button
+                      type="button"
+                      onClick={handleAnchorBlindedSla}
+                      disabled={anchorLoading}
+                      className="text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                      title="Re-anchor a new SLA commitment"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                    </button>
+                  )}
                 </div>
               )}
-
-              {stagedOrder && (
-                <LiquidSubcard className="p-3 font-mono-num text-xs space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[#0B746A]">
-                      Order {stagedOrder.order.id.slice(0, 14)}…
-                    </span>
-                    {!stagedOrder.cancelled ? (
-                      <JellyButton
-                        variant="glass"
-                        onClick={handleCancelStagedOrder}
-                        disabled={orderLoading}
-                        className="!py-1 !px-2.5 !text-[11px]"
-                      >
-                        Cancel (HMAC)
-                      </JellyButton>
-                    ) : (
-                      <span className="jelly-badge-amber px-2 py-0.5 rounded-full text-[10.5px]">CANCELLED</span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-[#475569]">
-                    fill={stagedOrder.order.fillStatus} · payout={stagedOrder.order.payoutStatus}
-                  </div>
-                </LiquidSubcard>
-              )}
             </div>
-          </LiquidCard>
-
-          {/* Quiet Read-Only 1Click Catalog & Verbatim Compliance Footnote */}
-          <div className="px-2 space-y-1 text-[11px] leading-relaxed text-[#64748B]">
-            <div className="font-mono-num">
-              {catalog
-                ? `${catalog.totalTokens} 1Click assets · ${catalog.bscCount} BSC · ${catalog.ondoBscCount} Ondo BSC · ${catalog.robinhoodCount} USDG v2`
-                : 'Indexing 1Click catalog via Nym…'}
-            </div>
-            <div className="text-[10.5px] text-[#64748B]/85">{ONDO_COMPLIANCE_NOTICE}</div>
           </div>
-        </section>
+        </div>
+      </LiquidCard>
 
-        {/* RIGHT COLUMN (7/12): Floating Obsidian Split-Proof Plate + Phase-Driven Notary Bar */}
-        <aside className="lg:col-span-7">
-          <SplitProofVaultSlip
-            side={side}
-            quantityBnb={quantityBnb}
-            limitPriceUsdt={limitPriceUsdt}
-            slaWindowSec={slaWindowSec}
-            secondsLeft={secondsLeft}
-            slaRecord={slaRecord}
-            hasQuoteAndWitness={Boolean(quoteResult && tdxCommit)}
-            hasSigner={Boolean(signer)}
-            anchorLoading={anchorLoading}
-            breachLoading={breachLoading}
-            anchorError={anchorError}
-            disputeBundle={disputeBundle}
-            localBundleCheck={localBundleCheck}
-            tdxTreeSize={tdxCommit?.treeSize ?? null}
-            onAnchor={handleAnchorBlindedSla}
-            onTriggerBreach={handleTriggerBreachAndExport}
-            onDownloadDispute={downloadDisputeJson}
-          />
-        </aside>
+      {/* CARD 2: LIVE SPLIT-PROOF RECEIPT DIRECTLY BELOW (stake.lido.fi Statistics Card Rhythm) */}
+      <div className="pt-1">
+        <SplitProofPlate
+          side={side}
+          quantityBnb={quantityBnb}
+          limitPriceUsdt={limitPriceUsdt}
+          slaWindowSec={slaWindowSec}
+          secondsLeft={secondsLeft}
+          slaRecord={slaRecord}
+          tdxTreeSize={tdxCommit?.treeSize ?? null}
+          layoutId="appDeskXrayPreset"
+          badgeText={slaRecord ? slaRecord.onChainStatus : 'BSC Testnet 97'}
+        />
+      </div>
+
+      {/* QUIET CENTERED CATALOG & VERBATIM COMPLIANCE FOOTNOTE */}
+      <div className="text-center space-y-1 px-2 text-[11px] leading-relaxed text-[#64748B]">
+        <div className="font-mono-num">
+          {catalog
+            ? `${catalog.totalTokens} 1Click assets · ${catalog.bscCount} BSC · ${catalog.ondoBscCount} Ondo BSC · ${catalog.robinhoodCount} USDG v2`
+            : 'Indexing 1Click catalog via Nym…'}
+        </div>
+        <div className="text-[10.5px] text-[#64748B]/85">{ONDO_COMPLIANCE_NOTICE}</div>
       </div>
     </div>
   );
