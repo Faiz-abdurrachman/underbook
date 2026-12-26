@@ -242,7 +242,7 @@ export default function App() {
         <LiquidBackdrop />
 
         {/* Sticky 64px Frosted Liquid Navbar (Single-Line on 390px + 1440px) */}
-        <header className="sticky top-0 z-30 liquid-nav">
+        <header className="sticky top-0 z-50 liquid-nav">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2.5">
             {/* Left: Clickable Brand Orb → Overview (/) */}
             <button
