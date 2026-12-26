@@ -476,13 +476,13 @@ export function LandingPage({
             </div>
 
             {/* Clean Architectural Pipeline Strip */}
-            <div className="liquid-subcard px-4 py-3 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11.5px] text-[#334155]">
+            <div className="liquid-subcard px-4 py-3 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center sm:justify-between gap-1.5 sm:gap-2 font-mono-num text-[11.5px] text-[#334155]">
               <span>Browser Web Worker (smolmix-wasm)</span>
-              <span className="text-[#2563EB]">→</span>
+              <span className="text-[#2563EB] hidden sm:inline">→</span>
               <span>3-Hop Nym Sphinx IPR</span>
-              <span className="text-[#2563EB]">→</span>
+              <span className="text-[#2563EB] hidden sm:inline">→</span>
               <span>NEAR Private Shard + Intel TDX</span>
-              <span className="text-[#2563EB]">→</span>
+              <span className="text-[#2563EB] hidden sm:inline">→</span>
               <span className="font-semibold text-[#0B746A]">BSC97 UnderbookGuard.sol</span>
             </div>
           </LiquidCard>

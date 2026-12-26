@@ -877,7 +877,7 @@ export function DarkDeskTab({
           </div>
 
           {activeError && (
-            <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs">{activeError}</div>
+            <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs break-words">{activeError}</div>
           )}
 
           {/* CLEAN LIDO-STYLE SUMMARY ROWS BELOW BUTTON */}

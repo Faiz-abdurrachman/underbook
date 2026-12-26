@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   createPublicClient,
   createWalletClient,
+  fallback,
   http,
   isAddress,
   type Address,
@@ -122,9 +123,14 @@ async function withMixSlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+const bscServerTransport = fallback([
+  http(PORT443_RPCS[bscTestnet.id][0], { timeout: 20_000 }),
+  http('https://data-seed-prebsc-1-s1.bnbchain.org:8545', { timeout: 20_000 }),
+]);
+
 const bscPublicClient = createPublicClient({
   chain: bscTestnet,
-  transport: http(PORT443_RPCS[bscTestnet.id][0], { timeout: 20_000 }),
+  transport: bscServerTransport,
 });
 
 const relayerAccount = RELAYER_PK && /^0x[0-9a-fA-F]{64}$/.test(RELAYER_PK)
@@ -135,9 +141,20 @@ const bscRelayerWallet = relayerAccount
   ? createWalletClient({
       account: relayerAccount,
       chain: bscTestnet,
-      transport: http(PORT443_RPCS[bscTestnet.id][0], { timeout: 20_000 }),
+      transport: bscServerTransport,
     })
   : null;
+
+const MIN_BSC_TESTNET_GAS_PRICE = 1_500_000_000n; // 1.5 gwei floor prevents 0.1 gwei publicnode drops
+async function getReliableBscGasPrice(): Promise<bigint> {
+  try {
+    const netGas = await bscPublicClient.getGasPrice();
+    const bumped = (netGas * 150n) / 100n;
+    return bumped > MIN_BSC_TESTNET_GAS_PRICE ? bumped : MIN_BSC_TESTNET_GAS_PRICE;
+  } catch {
+    return MIN_BSC_TESTNET_GAS_PRICE;
+  }
+}
 
 const app = new Hono();
 
@@ -380,6 +397,7 @@ app.post('/api/sandbox/anchor', async (c) => {
   }
 
   try {
+    const gasPrice = await getReliableBscGasPrice();
     const { request } = await bscPublicClient.simulateContract({
       address: GUARD_ADDRESS,
       abi: UNDERBOOK_GUARD_ABI,
@@ -393,6 +411,7 @@ app.post('/api/sandbox/anchor', async (c) => {
         d.signature as Hex,
       ],
       account: relayerAccount!,
+      gasPrice,
     });
     const txHash = await bscRelayerWallet.writeContract(request);
     const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
@@ -440,6 +459,7 @@ app.post('/api/sandbox/breach', async (c) => {
   }
 
   try {
+    const gasPrice = await getReliableBscGasPrice();
     const { request } = await bscPublicClient.simulateContract({
       address: GUARD_ADDRESS,
       abi: UNDERBOOK_GUARD_ABI,
@@ -452,6 +472,7 @@ app.post('/api/sandbox/breach', async (c) => {
         d.signature as Hex,
       ],
       account: relayerAccount!,
+      gasPrice,
     });
     const txHash = await bscRelayerWallet.writeContract(request);
     const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
