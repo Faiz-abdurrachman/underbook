@@ -1,0 +1,29 @@
+# Environment & Secrets (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+
+# Dependencies
+node_modules/
+
+# Build & Tooling Artifacts
+dist/
+build/
+.vite/
+.turbo/
+.wrangler/
+*.tsbuildinfo
+
+# Foundry Artifacts & Vendored Deps (restore via: npm run install:contracts)
+packages/contracts/out/
+packages/contracts/cache/
+packages/contracts/broadcast/
+packages/contracts/lib/
+
+# OS / Editor
+.DS_Store
+*.log
+npm-debug.log*

@@ -1,0 +1,166 @@
+{
+  "timestamp": "2026-12-26T17:12:50.308Z",
+  "nodeVersion": "v26.13.0",
+  "rssStartMb": 80.7,
+  "setup": {
+    "ok": true,
+    "ms": 9809,
+    "rssAfterSetupMb": 144.2,
+    "error": null
+  },
+  "probe1_endpoints": {
+    "ip_echo": {
+      "passed": "3/3",
+      "timesMs": [
+        7390,
+        938,
+        641
+      ],
+      "medianMs": 938,
+      "sample": {
+        "status": 200,
+        "ip": "185.46.70.129"
+      }
+    },
+    "bsc_testnet_rpc_443": {
+      "passed": "3/3",
+      "timesMs": [
+        13636,
+        844,
+        831
+      ],
+      "medianMs": 844,
+      "sample": {
+        "status": 200,
+        "chainId": "0x61"
+      }
+    },
+    "near_rpc_salt": {
+      "passed": "3/3",
+      "timesMs": [
+        9828,
+        3913,
+        3561
+      ],
+      "medianMs": 3913,
+      "sample": {
+        "status": 200,
+        "salt": "252812b3"
+      }
+    },
+    "tdx_witness_checkpoint": {
+      "passed": "3/3",
+      "timesMs": [
+        7519,
+        983,
+        1122
+      ],
+      "medianMs": 1122,
+      "sample": {
+        "status": 200,
+        "origin": "api.agentsonintents.com/log",
+        "treeSize": "22170",
+        "rootHash": "E15/O+cBXPQwE4sAlhO93Zcn59TfI9fYN4xr3F8FltY="
+      }
+    },
+    "oneclick_tokens_ondo": {
+      "passed": "3/3",
+      "timesMs": [
+        9956,
+        3908,
+        4113
+      ],
+      "medianMs": 4113,
+      "sample": {
+        "status": 200,
+        "totalTokens": 266,
+        "bscCount": 46,
+        "ondoBscCount": 29,
+        "bnbAssetId": "nep141:bnb.omdep.near",
+        "usdtAssetId": "nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near"
+      }
+    }
+  },
+  "probe2a_bearer_flow": {
+    "auth": {
+      "ok": true,
+      "ms": 1206,
+      "status": 201,
+      "ephemeralAddress": "0x3c9f43e34617d7998923d42670c2ee08793b990a",
+      "hasAccessToken": true,
+      "error": null
+    },
+    "balances": {
+      "ms": 1081,
+      "status": 200,
+      "body": {
+        "balances": []
+      }
+    },
+    "orders_bearer_CONFIDENTIAL_INTENTS": {
+      "ms": 1812,
+      "status": 401,
+      "body": {
+        "errors": [
+          {
+            "status": "401",
+            "code": "authentication-required",
+            "title": "Authentication required",
+            "detail": "Invalid token"
+          }
+        ],
+        "meta": {
+          "correlationId": "7d458611-0674-4503-a343-240df42357ce",
+          "timestamp": "2026-12-26T17:14:13.179Z"
+        }
+      }
+    },
+    "orders_bearer_ORIGIN_CHAIN": {
+      "ms": 1908,
+      "status": 401,
+      "body": {
+        "errors": [
+          {
+            "status": "401",
+            "code": "authentication-required",
+            "title": "Authentication required",
+            "detail": "Invalid token"
+          }
+        ],
+        "meta": {
+          "correlationId": "3dcd4a08-4ee8-4679-ad2a-368f7001d517",
+          "timestamp": "2026-12-26T17:14:15.021Z"
+        }
+      }
+    }
+  },
+  "probe2b_quote_and_partner": {
+    "dryQuote": {
+      "withPartnerKey": false,
+      "ms": 1266,
+      "status": 201,
+      "verifyQuoteSignature": true,
+      "amountInFormatted": "100.0",
+      "amountOutFormatted": "0.213458229151633418",
+      "signaturePrefix": "ed25519:5voV9gG8McsEW92K",
+      "error": null
+    }
+  },
+  "probe4_leak_and_baseline": {
+    "bypassCheckPass": true,
+    "bypassHosts": [],
+    "appPhaseSocketHosts": [],
+    "setupPhaseSocketHosts": [],
+    "directIpRedacted": "182.8.xxx.xxx",
+    "mixnetExitIp": "185.46.70.129",
+    "ipChangedThroughMixnet": true,
+    "directLatenciesMs": {
+      "ip_echo": 895,
+      "bsc_testnet_rpc_443": 360,
+      "near_rpc_salt": 4041,
+      "tdx_witness_checkpoint": 2238,
+      "oneclick_tokens_ondo": 579
+    },
+    "rssEndMb": 171.5
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "underbook-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/privacy-transport",
+    "packages/intents-core",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "spike": "node scripts/day1-spike.mjs",
+    "audit:nym": "node packages/privacy-transport/scripts/routing-audit.mjs",
+    "dev:api": "npm --workspace @underbook/api run dev",
+    "dev:web": "npm --workspace @underbook/web run dev",
+    "build": "npm --workspace @underbook/privacy-transport run build && npm --workspace @underbook/intents-core run build && npm --workspace @underbook/api run build && npm --workspace @underbook/web run build",
+    "install:contracts": "forge install --root packages/contracts OpenZeppelin/openzeppelin-contracts@v5.7.0 foundry-rs/forge-std --no-git",
+    "test:contracts": "forge test --root packages/contracts -vvv"
+  }
+}
