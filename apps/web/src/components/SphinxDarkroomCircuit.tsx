@@ -904,14 +904,14 @@ export function SphinxDarkroomCircuit({
               <p className="text-[11.5px] leading-relaxed text-[#CBD5E1]">{activeDetail.summary}</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 shrink-0 font-mono-num">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0 font-mono-num">
               {activeDetail.metrics.map((m) => (
                 <div
                   key={m.label}
                   className="rounded-xl bg-slate-950/55 border border-white/10 px-3 py-2 min-w-[104px]"
                 >
-                  <div className="text-[9.5px] text-[#94A3B8] truncate">{m.label}</div>
-                  <div className="text-[11px] font-semibold text-[#F8FAFC] mt-0.5 truncate">{m.value}</div>
+                  <div className="text-[9.5px] text-[#94A3B8]">{m.label}</div>
+                  <div className="text-[11px] font-semibold text-[#F8FAFC] mt-0.5">{m.value}</div>
                 </div>
               ))}
             </div>

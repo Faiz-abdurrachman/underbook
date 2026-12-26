@@ -69,7 +69,7 @@ const SIDE_TABS = [
 
 const MODE_TABS = [
   { id: 'RESTING_GTC_CONFIDENTIAL_ORDER', label: 'Dark GTC', dotColor: '#0D9488' },
-  { id: 'INSTANT_FOREIGN_SWAP', label: '1-Hop Swap', dotColor: '#DC2626' },
+  { id: 'INSTANT_FOREIGN_SWAP', label: '1-Hop', dotColor: '#DC2626' },
 ] as const;
 
 export function DarkDeskTab({
@@ -643,18 +643,18 @@ export function DarkDeskTab({
             <div className="space-y-4">
               {/* Crisp Header: Pair + Clickable Privacy Score Chip */}
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A]">
-                    {PRIMARY_PAIR.label}
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <h1 className="text-[19px] sm:text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A] whitespace-nowrap">
+                    BNB / USDT
                   </h1>
-                  <span className="font-mono-num text-[11px] text-[#64748B]">GTC</span>
+                  <span className="font-mono-num text-[11px] text-[#64748B] shrink-0">GTC</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setShowCorrelationFactors((v) => !v)}
                   aria-expanded={showCorrelationFactors}
-                  className={`${riskBadgeCls} inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono-num text-[11.5px] font-semibold cursor-pointer transition-transform active:scale-95`}
+                  className={`${riskBadgeCls} inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono-num text-[11px] sm:text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95`}
                   title="Inspect NEAR ToS §7.1 correlation factors"
                 >
                   {correlation.grade === 'LOW_RISK' ? (
@@ -666,7 +666,7 @@ export function DarkDeskTab({
                     <RollingNumber value={correlation.score} />/100 {riskShortLabel}
                   </span>
                   <ChevronDown
-                    className={`w-3 h-3 transition-transform duration-200 ${showCorrelationFactors ? 'rotate-180' : ''}`}
+                    className={`w-3 h-3 shrink-0 transition-transform duration-200 ${showCorrelationFactors ? 'rotate-180' : ''}`}
                   />
                 </button>
               </div>
@@ -713,23 +713,27 @@ export function DarkDeskTab({
               </AnimatePresence>
 
               {/* Compact Side + Execution Mode Switches */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <LiquidTabBar
-                  tabs={SIDE_TABS}
-                  activeId={side}
-                  onChange={setSide}
-                  layoutId="orderSideBubble"
-                  fullWidth
-                  className="w-full"
-                />
-                <LiquidTabBar
-                  tabs={MODE_TABS}
-                  activeId={orderMode}
-                  onChange={setOrderMode}
-                  layoutId="orderModeBubble"
-                  fullWidth
-                  className="w-full"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div className="sm:col-span-5">
+                  <LiquidTabBar
+                    tabs={SIDE_TABS}
+                    activeId={side}
+                    onChange={setSide}
+                    layoutId="orderSideBubble"
+                    fullWidth
+                    className="w-full"
+                  />
+                </div>
+                <div className="sm:col-span-7">
+                  <LiquidTabBar
+                    tabs={MODE_TABS}
+                    activeId={orderMode}
+                    onChange={setOrderMode}
+                    layoutId="orderModeBubble"
+                    fullWidth
+                    className="w-full"
+                  />
+                </div>
               </div>
 
               {/* Clean Input Cushions */}

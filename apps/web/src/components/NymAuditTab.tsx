@@ -416,20 +416,22 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
               </JellyButton>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 font-mono-num">
-              <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">Mode</div>
-                <div className="text-[13.5px] font-semibold mt-1 text-[#0B746A]">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5 font-mono-num">
+              <LiquidSubcard className="p-2.5 sm:p-3">
+                <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">Mode</div>
+                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0B746A] whitespace-nowrap">
                   {leakState.failClosed ? 'FAIL_CLOSED' : 'OFF'}
                 </div>
               </LiquidSubcard>
-              <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">CSP Scope</div>
-                <div className="text-[13.5px] font-semibold mt-1 text-[#0F172A]">6 Hosts</div>
+              <LiquidSubcard className="p-2.5 sm:p-3">
+                <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">CSP Scope</div>
+                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A] whitespace-nowrap">
+                  6 Hosts
+                </div>
               </LiquidSubcard>
-              <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">Blocked</div>
-                <div className="text-[13.5px] font-semibold mt-1 text-[#0F172A]">
+              <LiquidSubcard className="p-2.5 sm:p-3">
+                <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">Blocked</div>
+                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A]">
                   <RollingNumber value={blockedCount} />
                 </div>
               </LiquidSubcard>

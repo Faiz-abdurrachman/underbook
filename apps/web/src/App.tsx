@@ -320,7 +320,7 @@ export default function App() {
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95, y: 4 }}
                       transition={JELLY_POP}
-                      className="liquid-glass absolute right-0 mt-2.5 w-[310px] sm:w-[340px] p-4 !rounded-[22px] z-50"
+                      className="liquid-glass !absolute top-full right-0 mt-2.5 w-[310px] sm:w-[340px] max-w-[calc(100vw-2rem)] p-4 !rounded-[22px] z-50 !bg-white/90"
                     >
                       <div className="relative z-10 space-y-3 text-xs">
                         {/* Nym Mixnet Row */}
