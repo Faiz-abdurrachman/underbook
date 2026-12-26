@@ -322,14 +322,19 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
       <SphinxDarkroomCircuit
         tunnel={tunnel}
         exitIp={ipDiff?.mixnetIp ?? null}
+        directIpRedacted={ipDiff?.directIp ? redactIpAddress(ipDiff.directIp) : null}
         ipRunning={ipRunning}
         benchRunning={benchRunning}
         bypassPulseId={bypassPulseId}
         blockedCount={blockedCount}
+        onTriggerBypass={handleBypassTest}
         flows={flows.map((f) => ({
           id: f.id,
           shortLabel: f.shortLabel,
+          label: f.label,
+          host: f.host,
           mixMs: f.mixMs,
+          output: f.output,
           status: f.status,
         }))}
       />
