@@ -40,10 +40,10 @@ const FLOW_COVERAGE_TABLE = [
   { flow: 'Private balances query', host: '1click.chaindefuser.com/v0/account/balances', runtime: 'Browser', route: 'mixnet', reason: 'Unlinks Private Shard balance reads from IP' },
   { flow: 'Token & Ondo RWA catalog', host: '1click.chaindefuser.com/v0/tokens?ondoTokens', runtime: 'Browser', route: 'mixnet', reason: 'Prevents asset-interest fingerprinting' },
   { flow: 'Intel TDX Witness Log', host: 'log.agentsonintents.com/checkpoint', runtime: 'Browser', route: 'mixnet', reason: 'Prevents commit-to-witness timing correlation' },
-  { flow: 'Partner-keyed Quotes & Orders (Egress)', host: '1click.chaindefuser.com/v0/{quote,orders}', runtime: 'Node 26 API', route: 'mixnet', reason: 'Keeps Partner X-API-Key off-client while hiding egress IP' },
+  { flow: 'Partner-keyed Quotes & Orders (Egress)', host: '1click.chaindefuser.com/v0/{quote,orders}', runtime: 'Node 24/26 API', route: 'mixnet', reason: 'Keeps Partner X-API-Key off-client while hiding egress IP' },
   { flow: 'Nym IP Echo Verification', host: 'api.ipify.org', runtime: 'Browser + Node', route: 'mixnet', reason: 'Proves active IPR exit differs from clearnet IP' },
   { flow: 'Nym Tunnel Bootstrap & Gateway WS', host: 'validator.nymtech.net / wss://<gateway>', runtime: 'Browser + Node', route: 'clearnet', reason: 'Mandatory: tunnel topology discovery & entry WSS' },
-  { flow: 'Static Vite SPA Bundle', host: "'self' (Cloudflare Pages CDN)", runtime: 'Browser', route: 'clearnet', reason: 'Mandatory: loads app + smolmix-wasm before tunnel boots' },
+  { flow: 'Static Vite SPA Bundle', host: "'self' (Vercel Edge CDN)", runtime: 'Browser', route: 'clearnet', reason: 'Mandatory: loads app + smolmix-wasm before tunnel boots' },
   { flow: 'Opt-In Direct IP Baseline', host: 'api.ipify.org (audit button only)', runtime: 'Browser', route: 'clearnet', reason: 'Audit baseline only; 6 app hosts stay excluded from CSP' },
   { flow: 'MetaMask / Rabby Extension Tx', host: 'User extension provider RPC', runtime: 'Extension', route: 'clearnet', reason: 'Outside page JS/CSP context (per Nym browser-routing docs)' },
 ] as const;

@@ -171,7 +171,7 @@ app.get('/api/health', async (c) => {
   resetDailyBudgetIfNeeded();
   const t = getTunnelTelemetry();
   if (t.status === 'idle') {
-    void ensureNymTunnel({ warmUp: true }).catch(() => {});
+    void ensureNymTunnel({ warmUp: !process.env.VERCEL }).catch(() => {});
   }
   const rssMb = +(process.memoryUsage().rss / (1024 * 1024)).toFixed(1);
   return c.json({
@@ -226,7 +226,7 @@ app.post('/api/intents/quote', async (c) => {
     const result = await withMixSlot(() =>
       requestVerifiedQuote({
         input: { ...input, appFees },
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 22_000 }),
         apiKey: PARTNER_API_KEY || undefined,
       })
     );
@@ -281,7 +281,7 @@ app.post('/api/intents/orders', async (c) => {
     const order = await withMixSlot(() =>
       createConfidentialLimitOrder({
         input: { ...input, appFees },
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 22_000 }),
         apiKey: PARTNER_API_KEY,
       })
     );
@@ -313,7 +313,7 @@ app.get('/api/intents/orders/:id', async (c) => {
     const order = await withMixSlot(() =>
       getConfidentialLimitOrder({
         orderId,
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 22_000 }),
         apiKey: PARTNER_API_KEY,
       })
     );
@@ -335,7 +335,7 @@ app.post('/api/intents/orders/:id/cancel', async (c) => {
     const result = await withMixSlot(() =>
       cancelConfidentialLimitOrder({
         orderId,
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 22_000 }),
         apiKey: PARTNER_API_KEY,
       })
     );
@@ -523,7 +523,7 @@ app.post('/api/relay/diagnostic', async (c) => {
           ? { 'Content-Type': 'application/json', Accept: 'application/json' }
           : { Accept: '*/*' },
         body: spec.body,
-        timeoutMs: 40_000,
+        timeoutMs: 22_000,
       })
     );
     const text = await res.text();
