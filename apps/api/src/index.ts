@@ -145,7 +145,7 @@ const bscRelayerWallet = relayerAccount
     })
   : null;
 
-const MIN_BSC_TESTNET_GAS_PRICE = 1_500_000_000n; // 1.5 gwei floor prevents 0.1 gwei publicnode drops
+const MIN_BSC_TESTNET_GAS_PRICE = 3_000_000_000n; // 3 gwei floor guarantees 1-2 block BSC Testnet inclusion
 async function getReliableBscGasPrice(): Promise<bigint> {
   try {
     const netGas = await bscPublicClient.getGasPrice();
@@ -397,7 +397,10 @@ app.post('/api/sandbox/anchor', async (c) => {
   }
 
   try {
-    const gasPrice = await getReliableBscGasPrice();
+    const [gasPrice, relayerNonce] = await Promise.all([
+      getReliableBscGasPrice(),
+      bscPublicClient.getTransactionCount({ address: relayerAccount!.address, blockTag: 'latest' }),
+    ]);
     const { request } = await bscPublicClient.simulateContract({
       address: GUARD_ADDRESS,
       abi: UNDERBOOK_GUARD_ABI,
@@ -412,6 +415,7 @@ app.post('/api/sandbox/anchor', async (c) => {
       ],
       account: relayerAccount!,
       gasPrice,
+      nonce: relayerNonce,
     });
     const txHash = await bscRelayerWallet.writeContract(request);
     const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
@@ -459,7 +463,10 @@ app.post('/api/sandbox/breach', async (c) => {
   }
 
   try {
-    const gasPrice = await getReliableBscGasPrice();
+    const [gasPrice, relayerNonce] = await Promise.all([
+      getReliableBscGasPrice(),
+      bscPublicClient.getTransactionCount({ address: relayerAccount!.address, blockTag: 'latest' }),
+    ]);
     const { request } = await bscPublicClient.simulateContract({
       address: GUARD_ADDRESS,
       abi: UNDERBOOK_GUARD_ABI,
@@ -473,6 +480,7 @@ app.post('/api/sandbox/breach', async (c) => {
       ],
       account: relayerAccount!,
       gasPrice,
+      nonce: relayerNonce,
     });
     const txHash = await bscRelayerWallet.writeContract(request);
     const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
