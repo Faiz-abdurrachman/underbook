@@ -80,10 +80,10 @@ export function SphinxDarkroomCircuit({
           aria-label="Live Nym 3-hop Sphinx mixnet topology and Fail-Closed clearnet bulkhead diagram"
         >
           <defs>
-            <linearGradient id="sphinxWire" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.45" />
-              <stop offset="50%" stopColor="#3ECF95" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#D9A034" stopOpacity="0.7" />
+            <linearGradient id="sphinxWire" gradientUnits="userSpaceOnUse" x1="156" y1="158" x2="758" y2="158">
+              <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.85" />
+              <stop offset="48%" stopColor="#3ECF95" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#E0AD48" stopOpacity="0.9" />
             </linearGradient>
             <filter id="softSignalGlow" x="-40%" y="-40%" width="180%" height="180%">
               <feGaussianBlur stdDeviation="3" result="blur" />

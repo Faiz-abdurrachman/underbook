@@ -335,33 +335,27 @@ export default function App() {
           </div>
         )}
 
-        {/* Main Clearinghouse Workspace */}
+        {/* Main Clearinghouse Workspace (Both tabs stay mounted so live auth/SLA/audit state persists across switches) */}
         <main className="flex-1 w-full max-w-[1280px] mx-auto px-5 sm:px-6 py-7 sm:py-9">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.26, ease: EASE_EXPO }}
-          >
-            {activeTab === 'desk' ? (
-              <DarkDeskTab
-                signer={signer}
-                tunnel={tunnel}
-                apiHealth={apiHealth}
-                guardAddress={guardAddress}
-                onLaunchSandbox={() => handleLaunchSandbox(false)}
-                onConnectWallet={handleConnectWallet}
-                diagnosticModeAccepted={diagnosticModeAccepted}
-              />
-            ) : (
-              <NymAuditTab
-                tunnel={tunnel}
-                apiHealth={apiHealth}
-                guardAddress={guardAddress}
-                diagnosticModeAccepted={diagnosticModeAccepted}
-              />
-            )}
-          </motion.div>
+          <div className={activeTab === 'desk' ? 'block' : 'hidden'}>
+            <DarkDeskTab
+              signer={signer}
+              tunnel={tunnel}
+              apiHealth={apiHealth}
+              guardAddress={guardAddress}
+              onLaunchSandbox={() => handleLaunchSandbox(false)}
+              onConnectWallet={handleConnectWallet}
+              diagnosticModeAccepted={diagnosticModeAccepted}
+            />
+          </div>
+          <div className={activeTab === 'audit' ? 'block' : 'hidden'}>
+            <NymAuditTab
+              tunnel={tunnel}
+              apiHealth={apiHealth}
+              guardAddress={guardAddress}
+              diagnosticModeAccepted={diagnosticModeAccepted}
+            />
+          </div>
         </main>
 
         {/* Minimal Grounded Swiss Ledger Footer */}

@@ -732,16 +732,7 @@ export function DarkDeskTab({
         </div>
 
         <div className="flex items-center gap-2">
-          {!signer ? (
-            <>
-              <button type="button" onClick={onLaunchSandbox} className="btn-carbon !py-1.5 !px-3 !text-xs">
-                Launch 1-Click Sandbox
-              </button>
-              <button type="button" onClick={onConnectWallet} className="btn-hairline !py-1.5 !px-2.5 !text-xs">
-                Wallet
-              </button>
-            </>
-          ) : (
+          {signer ? (
             <button
               type="button"
               onClick={handlePrivateAuth}
@@ -751,6 +742,10 @@ export function DarkDeskTab({
               <RefreshCw className={`w-3 h-3 ${authLoading ? 'animate-spin' : ''}`} />
               {authResult ? 'Re-auth' : authLoading ? 'Signing…' : 'Authenticate Live'}
             </button>
+          ) : (
+            <span className="font-mono-tabular text-[11px]" style={{ color: 'var(--ink-tertiary)' }}>
+              {tunnel.status === 'ready' ? 'Tunnel Ready' : 'Initializing…'}
+            </span>
           )}
         </div>
       </div>
@@ -1042,34 +1037,53 @@ export function DarkDeskTab({
               </div>
             </div>
 
-            {/* Singular Authoritative Carbon CTA + Quiet Secondary Order Staging */}
+            {/* Singular Authoritative Carbon CTA + Quiet Secondary Action */}
             <div className="space-y-2 pt-1">
-              <button
-                type="button"
-                onClick={handleFetchQuoteAndWitness}
-                disabled={quoteLoading || !signer}
-                className="btn-carbon w-full py-3 flex items-center justify-center gap-2 text-[13.5px]"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                {quoteLoading
-                  ? 'Fetching Ed25519 Quote + Intel TDX Root…'
-                  : 'Fetch Verified Quote & TDX Witness'}
-              </button>
-
-              {signer && (
-                <button
-                  type="button"
-                  onClick={handleStageConfidentialOrder}
-                  disabled={orderLoading || !apiHealth?.partnerApiKeyConfigured}
-                  className="btn-hairline w-full py-2 text-xs"
-                  title={
-                    apiHealth?.partnerApiKeyConfigured
-                      ? 'Creates a real live confidential GTC order via POST /v0/orders ($0 spent; AWAITING_DEPOSIT)'
-                      : 'Requires NEAR_PARTNER_API_KEY configured on server'
-                  }
-                >
-                  {orderLoading ? 'Staging POST /v0/orders…' : 'Stage Live GTC Order (POST /v0/orders)'}
-                </button>
+              {!signer ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onLaunchSandbox}
+                    className="btn-carbon w-full py-3 flex items-center justify-center gap-2 text-[13.5px]"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    Launch 1-Click Judge Sandbox (No MetaMask)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onConnectWallet}
+                    className="btn-hairline w-full py-2 text-xs"
+                  >
+                    Connect Browser Wallet (EIP-1193)
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleFetchQuoteAndWitness}
+                    disabled={quoteLoading}
+                    className="btn-carbon w-full py-3 flex items-center justify-center gap-2 text-[13.5px]"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    {quoteLoading
+                      ? 'Fetching Ed25519 Quote + Intel TDX Root…'
+                      : 'Fetch Verified Quote & TDX Witness'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleStageConfidentialOrder}
+                    disabled={orderLoading || !apiHealth?.partnerApiKeyConfigured}
+                    className="btn-hairline w-full py-2 text-xs"
+                    title={
+                      apiHealth?.partnerApiKeyConfigured
+                        ? 'Creates a real live confidential GTC order via POST /v0/orders ($0 spent; AWAITING_DEPOSIT)'
+                        : 'Requires NEAR_PARTNER_API_KEY configured on server'
+                    }
+                  >
+                    {orderLoading ? 'Staging POST /v0/orders…' : 'Stage Live GTC Order (POST /v0/orders)'}
+                  </button>
+                </>
               )}
             </div>
 
