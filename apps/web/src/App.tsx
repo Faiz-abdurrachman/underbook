@@ -256,7 +256,7 @@ export default function App() {
         >
           <div>
             <strong>Browser Nym Mixnet WSS Blocked or Timed Out:</strong> {tunnel.error}. Fail-Closed Leak Guard remains
-            active (`blockedCount={leakState.blockedCount}`). No silent clearnet fallback occurred.
+            active (<code>blockedCount={leakState.blockedCount}</code>). No silent clearnet fallback occurred.
           </div>
           <div className="flex items-center gap-2">
             <button

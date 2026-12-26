@@ -148,7 +148,13 @@ app.use(
     origin: (origin) => {
       if (!origin) return ALLOWED_ORIGINS[0] || '*';
       if (ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(origin)) return origin;
-      if (origin.endsWith('.pages.dev') || origin.endsWith('.underbook.app')) return origin;
+      if (
+        origin.endsWith('.pages.dev') ||
+        origin.endsWith('.vercel.app') ||
+        origin.endsWith('.underbook.app')
+      ) {
+        return origin;
+      }
       return '';
     },
     allowMethods: ['GET', 'POST', 'OPTIONS'],
@@ -217,7 +223,7 @@ app.post('/api/intents/quote', async (c) => {
     const result = await withMixSlot(() =>
       requestVerifiedQuote({
         input: { ...input, appFees },
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 25_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
         apiKey: PARTNER_API_KEY || undefined,
       })
     );
@@ -272,7 +278,7 @@ app.post('/api/intents/orders', async (c) => {
     const order = await withMixSlot(() =>
       createConfidentialLimitOrder({
         input: { ...input, appFees },
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 25_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
         apiKey: PARTNER_API_KEY,
       })
     );
@@ -304,7 +310,7 @@ app.get('/api/intents/orders/:id', async (c) => {
     const order = await withMixSlot(() =>
       getConfidentialLimitOrder({
         orderId,
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 25_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
         apiKey: PARTNER_API_KEY,
       })
     );
@@ -326,7 +332,7 @@ app.post('/api/intents/orders/:id/cancel', async (c) => {
     const result = await withMixSlot(() =>
       cancelConfidentialLimitOrder({
         orderId,
-        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 25_000 }),
+        fetchFn: (url, init) => nymMixFetch(url, { ...init, timeoutMs: 40_000 }),
         apiKey: PARTNER_API_KEY,
       })
     );
@@ -514,7 +520,7 @@ app.post('/api/relay/diagnostic', async (c) => {
           ? { 'Content-Type': 'application/json', Accept: 'application/json' }
           : { Accept: '*/*' },
         body: spec.body,
-        timeoutMs: 25_000,
+        timeoutMs: 40_000,
       })
     );
     const text = await res.text();

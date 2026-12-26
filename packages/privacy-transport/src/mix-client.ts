@@ -137,13 +137,34 @@ export async function ensureNymTunnel(options?: {
 
 export async function nymMixFetch(
   input: RequestInfo | URL,
-  init?: RequestInit & { timeoutMs?: number }
+  init?: RequestInit & { timeoutMs?: number; retries?: number }
 ): Promise<Response> {
   const fn = await ensureNymTunnel({ warmUp: false });
-  const timeoutMs = init?.timeoutMs ?? 45_000;
-  const { timeoutMs: _drop, ...rest } = init ?? {};
-  const signal = rest.signal ?? AbortSignal.timeout(timeoutMs);
-  return fn(input, { ...rest, signal });
+  const timeoutMs = init?.timeoutMs ?? 40_000;
+  const maxRetries = init?.retries ?? 1;
+  const { timeoutMs: _drop, retries: _dropRetries, ...rest } = init ?? {};
+
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const signal = rest.signal ?? AbortSignal.timeout(timeoutMs);
+      return await fn(input, { ...rest, signal });
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+      const retryable =
+        attempt < maxRetries &&
+        !rest.signal &&
+        (msg.includes('timed out') ||
+          msg.includes('timeout') ||
+          msg.includes('aborted') ||
+          msg.includes('reset') ||
+          msg.includes('closed'));
+      if (!retryable) throw err;
+      await new Promise((r) => setTimeout(r, 800));
+    }
+  }
+  throw lastErr;
 }
 
 export function redactIpAddress(ip: string | null | undefined): string {

@@ -27,6 +27,15 @@ BSC upgraded to ~750ms blocks and Goodwill Alliance, cutting mempool sandwich at
 | **2. Network Privacy (Nym Mixnet)** | `@nymproject/mix-fetch@3.1.2` across Browser Web Worker & lean Hono Node 26 server + `viem` port-443 BSC Testnet RPC (`publicnode` / `drpc`) + **Fail-Closed Leak Guard** + strict HTTP CSP omitting all 6 routed hosts | Multi-hour resting GTC limit orders tolerate mixnet latency cleanly (squarely inside Nym scope; excludes fast MEV swaps). Closes NEAR `tee.md` L51 `front-1` IP leak with live in-app IP echo, bypass block test, and downloadable [`docs/NYM_ROUTING_REPORT.md`](./docs/NYM_ROUTING_REPORT.md). |
 | **3. Blinded SLA Notary (`UnderbookGuard.sol`)** | Non-custodial Solidity `0.8.24` (OpenZeppelin `v5.7.0` `EIP712` + `Nonces` + `ECDSA`) on **BSC Testnet (Chain ID 97)** + wallet-derived deterministic `traderSalt` + **Intel TDX Witness Log** (`log.agentsonintents.com/checkpoint`) | Unlike completed-payment receipts (`AOTrust`), Underbook notarizes a **trader-bound SLA deadline for unpaid/stalled payouts**. BscScan reveals zero asset, price, or size; `recordId = keccak256(abi.encode(trader, orderCommitment))` eliminates mempool front-running; deterministic wallet-signed salt survives browser cache wipes. |
 
+### Verified On-Chain Deployment (BNB Smart Chain Testnet — Chain ID `97`)
+
+- **Contract (`UnderbookGuard.sol`):** [`0x3078B4434F3cf774608EfA676E86f464Cc2A3203`](https://testnet.bscscan.com/address/0x3078B4434F3cf774608EfA676E86f464Cc2A3203)
+- **Source Verification:** [Sourcify `exact_match` (Chain 97)](https://repo.sourcify.dev/97/0x3078B4434F3cf774608EfA676E86f464Cc2A3203)
+- **Deploy Transaction:** [`0x4f6b654b348ec5526dbc9bbc1616f456bd6ebab5afdd6e9dd4b9186ac42f3709`](https://testnet.bscscan.com/tx/0x4f6b654b348ec5526dbc9bbc1616f456bd6ebab5afdd6e9dd4b9186ac42f3709) (Block `150785912`, `MIN_SLA_WINDOW = 30s`, `MAX_SLA_WINDOW = 30 days`)
+- **Live E2E Blinded Anchor Tx (`registerOrderSLAWithSig`):** [`0x971ed0e1b6643dc3edbfd384728aef967efcca5f3cd0db17b8e00ab37cd2b643`](https://testnet.bscscan.com/tx/0x971ed0e1b6643dc3edbfd384728aef967efcca5f3cd0db17b8e00ab37cd2b643) (`On-Chain verifyPreimage === true` via Nym `viem` transport; `0` plaintext asset/price/size on-chain)
+- **Live E2E SLA Breach Tx (`triggerSlaBreachWithSig`):** [`0x9533b558febe40b29ddea2cd7fea8980a66215ccebe48cb71a4c0b89d6d6c21a`](https://testnet.bscscan.com/tx/0x9533b558febe40b29ddea2cd7fea8980a66215ccebe48cb71a4c0b89d6d6c21a) (30s Testnet window expiry + Intel TDX Witness root `22,217` leaves)
+- **Zero Admin Keys / Zero Custody:** Contract holds `0` user funds and has no `owner` or pause backdoor.
+
 ---
 
 ## 60-Second Judge Walkthrough (Zero MetaMask, Zero tBNB Needed)

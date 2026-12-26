@@ -1117,7 +1117,7 @@ export function DarkDeskTab({
                     Salt: wallet-derived (cache-wipe safe)
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--seal-green)' }}>
-                    On-Chain `verifyPreimage`:{' '}
+                    On-Chain <code>verifyPreimage</code>:{' '}
                     {slaRecord.preimageVerifiedOnChain === true
                       ? 'TRUE (via Nym viem)'
                       : slaRecord.localOnlyPreview
@@ -1208,7 +1208,7 @@ export function DarkDeskTab({
                   </div>
                   <p style={{ color: 'var(--ink-secondary)' }}>
                     Hand this signed JSON privately to NEAR support or arbitration — proves exact quote signature,
-                    TDX Witness tree root (`{disputeBundle.tdxWitnessAtCommit.treeSize}` leaves), and immutable BSC
+                    TDX Witness tree root (<code>{disputeBundle.tdxWitnessAtCommit.treeSize}</code> leaves), and immutable BSC
                     Testnet breach timestamp with zero public forum exposure.
                   </p>
                   <button
