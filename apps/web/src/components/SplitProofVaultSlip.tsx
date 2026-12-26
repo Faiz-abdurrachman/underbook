@@ -3,6 +3,8 @@ import { motion } from 'motion/react';
 import { Check, Download, ExternalLink, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { keccak256, stringToHex, type Hex } from 'viem';
 import type { DisputeEvidenceBundle } from '@underbook/intents-core';
+import { JELLY_POP } from '../lib/jelly';
+import { JellyButton, LiquidCard, LiquidTabBar } from './LiquidPrimitives';
 import { RollingNumber } from './RollingNumber';
 
 export interface SlaRecordView {
@@ -41,22 +43,13 @@ interface SplitProofVaultSlipProps {
   onDownloadDispute: () => void;
 }
 
-const EASE_EXPO: [number, number, number, number] = [0.19, 1, 0.22, 1];
+const PRESET_TABS = [
+  { id: 'public', label: 'BscScan' },
+  { id: 'split', label: 'Split Veil' },
+  { id: 'private', label: 'Wallet Salt' },
+] as const;
 
-function CornerRivet({ className }: { className: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute w-2 h-2 rounded-full ${className}`}
-      style={{
-        background: 'radial-gradient(circle at 35% 35%, #d6a547 0%, #8b631b 65%, #3d2a09 100%)',
-        boxShadow: 'inset 0 0.5px 1px rgba(255,255,255,0.45), 0 1px 2px rgba(0,0,0,0.75)',
-      }}
-    />
-  );
-}
-
-/** Mechanical 60-tick Swiss chronometer SVG for the 30s on-chain SLA window */
+/** Mechanical 60-tick radial chronometer SVG for the 30s on-chain SLA window */
 function MechanicalChronometer({
   secondsLeft,
   totalSec,
@@ -66,10 +59,10 @@ function MechanicalChronometer({
   totalSec: number;
   state: 'preview' | 'active' | 'expired' | 'breached';
 }) {
-  const size = 96;
+  const size = 94;
   const cx = size / 2;
   const cy = size / 2;
-  const radius = 37;
+  const radius = 36;
   const circumference = 2 * Math.PI * radius;
   const clampedTotal = Math.max(1, totalSec);
   const ratio = state === 'preview' ? 1 : state === 'breached' ? 0 : Math.min(1, Math.max(0, secondsLeft / clampedTotal));
@@ -77,17 +70,17 @@ function MechanicalChronometer({
 
   const arcColor =
     state === 'breached' || state === 'expired'
-      ? '#F25C62'
+      ? '#FB7185'
       : state === 'active'
-        ? '#D9A034'
-        : 'rgba(224, 173, 72, 0.42)';
+        ? '#38BDF8'
+        : 'rgba(147, 197, 253, 0.55)';
 
   const ticks = useMemo(() => {
     return Array.from({ length: 60 }, (_, i) => {
       const angle = (i * 6 - 90) * (Math.PI / 180);
       const isMajor = i % 5 === 0;
-      const rInner = isMajor ? 39.5 : 41.5;
-      const rOuter = 44.5;
+      const rInner = isMajor ? 38.5 : 40.5;
+      const rOuter = 43.5;
       return {
         x1: cx + rInner * Math.cos(angle),
         y1: cy + rInner * Math.sin(angle),
@@ -101,9 +94,7 @@ function MechanicalChronometer({
   return (
     <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        {/* Outer machined bezel */}
-        <circle cx={cx} cy={cy} r={46} fill="#0A0C10" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-        {/* 60 horological dial ticks */}
+        <circle cx={cx} cy={cy} r={45} fill="rgba(8, 13, 28, 0.72)" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
         {ticks.map((t, idx) => (
           <line
             key={idx}
@@ -111,21 +102,19 @@ function MechanicalChronometer({
             y1={t.y1}
             x2={t.x2}
             y2={t.y2}
-            stroke={t.isMajor ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.12)'}
+            stroke={t.isMajor ? 'rgba(224, 242, 254, 0.42)' : 'rgba(224, 242, 254, 0.14)'}
             strokeWidth={t.isMajor ? 1.15 : 0.75}
             strokeLinecap="round"
           />
         ))}
-        {/* Track ring */}
-        <circle cx={cx} cy={cy} r={radius} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="2.2" />
-        {/* Active sweeping arc */}
+        <circle cx={cx} cy={cy} r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2.4" />
         <circle
           cx={cx}
           cy={cy}
           r={radius}
           fill="none"
           stroke={arcColor}
-          strokeWidth="2.4"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
@@ -136,28 +125,22 @@ function MechanicalChronometer({
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
         {state === 'breached' ? (
           <>
-            <span className="font-mono-tabular text-[13px] font-semibold tracking-tight" style={{ color: '#F25C62' }}>
-              BREACH
-            </span>
-            <span className="font-mono-tabular text-[8.5px] uppercase tracking-[0.12em] mt-0.5" style={{ color: '#9AA3B2' }}>
+            <span className="font-mono-num text-[12px] font-semibold tracking-tight text-[#FB7185]">BREACH</span>
+            <span className="font-mono-num text-[8px] uppercase tracking-[0.12em] mt-0.5 text-[#94A3B8]">
               NOTARIZED
             </span>
           </>
         ) : state === 'expired' ? (
           <>
-            <span className="font-mono-tabular text-[15px] font-semibold" style={{ color: '#F25C62' }}>
-              0s
-            </span>
-            <span className="font-mono-tabular text-[8.5px] uppercase tracking-[0.12em] mt-0.5" style={{ color: '#F25C62' }}>
-              EXPIRED
-            </span>
+            <span className="font-mono-num text-[15px] font-semibold text-[#FB7185]">0s</span>
+            <span className="font-mono-num text-[8px] uppercase tracking-[0.12em] mt-0.5 text-[#FB7185]">EXPIRED</span>
           </>
         ) : (
           <>
-            <div className="text-[17px] font-medium leading-none" style={{ color: '#F5F7FA' }}>
+            <div className="text-[16px] font-semibold leading-none text-white">
               <RollingNumber value={state === 'preview' ? `${totalSec}s` : `${secondsLeft}s`} />
             </div>
-            <span className="font-mono-tabular text-[8.5px] uppercase tracking-[0.14em] mt-1" style={{ color: '#8A93A3' }}>
+            <span className="font-mono-num text-[8px] uppercase tracking-[0.14em] mt-1 text-[#94A3B8]">
               {state === 'preview' ? 'WINDOW' : 'EXPIRY'}
             </span>
           </>
@@ -190,7 +173,6 @@ export function SplitProofVaultSlip({
   const [isDragging, setIsDragging] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
-  // Deterministic preview hash computed purely from live form inputs before anchoring
   const previewHashes = useMemo(() => {
     const commit = keccak256(
       stringToHex(`UNDERBOOK_PREVIEW_V1:${side}:${quantityBnb || '0.2'}:${limitPriceUsdt || '450'}:${slaWindowSec}`)
@@ -222,8 +204,7 @@ export function SplitProofVaultSlip({
     const rect = cardRef.current?.getBoundingClientRect();
     if (!rect || rect.width <= 0) return;
     const raw = ((clientX - rect.left) / rect.width) * 100;
-    const clamped = Math.round(Math.min(92, Math.max(8, raw)));
-    setSplitPct(clamped);
+    setSplitPct(Math.round(Math.min(92, Math.max(8, raw))));
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -260,84 +241,48 @@ export function SplitProofVaultSlip({
     }
   };
 
-  const activePreset = splitPct <= 20 ? 'private' : splitPct >= 80 ? 'public' : 'split';
+  const activePreset: 'public' | 'split' | 'private' =
+    splitPct <= 20 ? 'private' : splitPct >= 80 ? 'public' : 'split';
+
+  const handlePresetChange = (id: 'public' | 'split' | 'private') => {
+    setSplitPct(id === 'public' ? 88 : id === 'private' ? 12 : 50);
+  };
 
   return (
     <div className="space-y-4">
-      {/* Subtle Top Instrument Strip above the floating Matte-Obsidian plate */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+      {/* Top Preset Bar: Concave Liquid Well Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2 text-xs">
-          <span className="font-mono-tabular font-medium tracking-tight" style={{ color: 'var(--ink-primary)' }}>
-            UnderbookGuard
-          </span>
-          <span style={{ color: 'var(--ink-muted)' }}>·</span>
-          <span className="font-mono-tabular text-[11px]" style={{ color: 'var(--ink-tertiary)' }}>
+          <span className="font-semibold text-[#0F172A]">UnderbookGuard</span>
+          <span className="jelly-badge-accent px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-medium">
             BSC Testnet 97
           </span>
         </div>
 
-        {/* Quick-snap X-Ray View Switcher */}
-        <div
-          className="inline-flex items-center p-0.5 rounded-lg border text-[11px] font-medium"
-          style={{ backgroundColor: 'var(--ledger-subtle)', borderColor: 'var(--ledger-rule)' }}
-          role="group"
-          aria-label="X-Ray inspection presets"
-        >
-          {(
-            [
-              { id: 'public', label: 'BscScan', pct: 88 },
-              { id: 'split', label: 'Split Veil', pct: 50 },
-              { id: 'private', label: 'Wallet Salt', pct: 12 },
-            ] as const
-          ).map((preset) => {
-            const active = activePreset === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setSplitPct(preset.pct)}
-                className="relative px-2.5 py-1 rounded-md cursor-pointer transition-colors"
-                style={{
-                  color: active ? 'var(--ink-primary)' : 'var(--ink-tertiary)',
-                }}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="xray-preset-pill"
-                    transition={{ duration: 0.24, ease: EASE_EXPO }}
-                    className="absolute inset-0 rounded-md shadow-xs"
-                    style={{ backgroundColor: 'var(--ledger-paper)', border: '1px solid var(--ledger-rule)' }}
-                  />
-                )}
-                <span className="relative z-10">{preset.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <LiquidTabBar
+          tabs={PRESET_TABS}
+          activeId={activePreset}
+          onChange={handlePresetChange}
+          layoutId="xrayPresetBubble"
+        />
       </div>
 
-      {/* SCULPTURAL FOCAL ARTIFACT: Floating Matte-Obsidian Split-Proof Notary Slip */}
+      {/* SCULPTURAL FOCAL ARTIFACT: Floating Dark Obsidian Liquid Glass Split-Proof Notary Plate */}
       <div className="relative py-3 select-none">
         <div
           ref={cardRef}
-          className="obsidian-artifact relative w-full overflow-hidden"
-          style={{ minHeight: 332 }}
+          className="obsidian-liquid-glass relative w-full overflow-hidden"
+          style={{ minHeight: 320 }}
         >
-          {/* Decorative Corner Machined Brass Screws */}
-          <CornerRivet className="top-3.5 left-3.5 z-30" />
-          <CornerRivet className="top-3.5 right-3.5 z-30" />
-          <CornerRivet className="bottom-3.5 left-3.5 z-30" />
-          <CornerRivet className="bottom-3.5 right-3.5 z-30" />
-
-          {/* Subtle Embossed Concentric Guilloché Seal in Top-Right */}
+          {/* Embossed Luminous Guilloché Filigree */}
           <svg
             aria-hidden="true"
-            className="pointer-events-none absolute -top-10 -right-10 w-52 h-52 opacity-[0.07] z-0"
+            className="pointer-events-none absolute -top-10 -right-10 w-52 h-52 opacity-[0.1] z-0"
             viewBox="0 0 200 200"
             fill="none"
           >
-            {[24, 34, 44, 54, 64, 74, 84, 94].map((r) => (
-              <circle key={r} cx="100" cy="100" r={r} stroke="#E0AD48" strokeWidth="0.7" strokeDasharray="3 3" />
+            {[26, 38, 50, 62, 74, 86].map((r) => (
+              <circle key={r} cx="100" cy="100" r={r} stroke="#38BDF8" strokeWidth="0.7" strokeDasharray="3 3" />
             ))}
             {[0, 30, 60, 90, 120, 150].map((deg) => (
               <ellipse
@@ -345,83 +290,78 @@ export function SplitProofVaultSlip({
                 cx="100"
                 cy="100"
                 rx="88"
-                ry="32"
-                stroke="#F5F7FA"
+                ry="30"
+                stroke="#E0F2FE"
                 strokeWidth="0.45"
                 transform={`rotate(${deg} 100 100)`}
               />
             ))}
           </svg>
 
-          {/* BASE LAYER (RIGHT OF BRASS BLADE): PRIVATE WALLET SALT PREIMAGE */}
+          {/* BASE LAYER (RIGHT OF CRYSTAL BLADE): PRIVATE WALLET SALT PREIMAGE */}
           <div className="relative z-10 flex flex-col justify-between p-4 sm:p-7 min-h-[316px] sm:min-h-[336px]">
-            {/* Top Slip Serial Header */}
-            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-              <span className="font-mono-tabular text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] truncate" style={{ color: '#C6A15B' }}>
-                {slaRecord ? `PREIMAGE // ${slaRecord.onChainStatus}` : 'PREIMAGE // PREVIEW'}
+            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-white/10">
+              <span className="font-mono-num text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] text-[#7DD3FC] truncate">
+                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Wallet Preimage · Preview'}
               </span>
-              <span className="font-mono-tabular text-[9.5px] sm:text-[10px] tracking-[0.08em] shrink-0" style={{ color: '#7D8796' }}>
-                {tdxTreeSize ? `TDX-${tdxTreeSize}` : 'SALT CACHE-SAFE'}
+              <span className="font-mono-num text-[9.5px] sm:text-[10px] text-[#94A3B8] shrink-0">
+                {tdxTreeSize ? `TDX-${tdxTreeSize}` : 'Cache-Safe Salt'}
               </span>
             </div>
 
-            {/* Body: Split 2-Column Content (Left revealed when dragged left, Right visible at 50%) */}
             <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4 sm:py-5">
-              {/* Left Detail Column (revealed when dragging blade < 45% toward Wallet Salt full view) */}
+              {/* Left Detail Column (revealed when dragging blade < 45%) */}
               <div className="space-y-2 pr-1 sm:pr-2">
-                <div className="font-mono-tabular text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em]" style={{ color: '#8791A0' }}>
+                <div className="font-mono-num text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#7DD3FC]">
                   Deterministic Recovery
                 </div>
-                <div className="font-mono-tabular text-[10px] sm:text-[11px] leading-relaxed" style={{ color: '#D4DBE6' }}>
+                <div className="font-mono-num text-[10px] sm:text-[11px] leading-relaxed text-[#CBD5E1]">
                   <div>Wallet-signed salt survives cache wipe</div>
-                  <div className="mt-1 truncate" style={{ color: '#8E98A8' }}>
+                  <div className="mt-1 truncate text-[#94A3B8]">
                     digest: {(slaRecord?.orderDigest ?? activeCommitment).slice(0, 14)}…
                   </div>
-                  <div className="truncate" style={{ color: '#8E98A8' }}>
+                  <div className="truncate text-[#94A3B8]">
                     salt: {slaRecord ? `${slaRecord.traderSalt.slice(0, 14)}…` : 'derived on EIP-712'}
                   </div>
                 </div>
               </div>
 
-              {/* Right Primary Decrypted Ticket (Primary focal display right of 50% blade) */}
+              {/* Right Primary Decrypted Ticket */}
               <div className="pl-2 sm:pl-3 space-y-3 sm:space-y-4">
-                <div>
-                  <div className="font-mono-tabular text-[16px] sm:text-[23px] font-medium tracking-tight leading-snug text-white">
-                    <div>{side}</div>
-                    <div>
-                      <RollingNumber value={formattedQty} /> BNB
-                    </div>
-                    <div className="text-[14px] sm:text-[20px]" style={{ color: '#E2E7EF' }}>
-                      @ <RollingNumber value={formattedPrice} /> USDT
-                    </div>
+                <div className="font-mono-num text-[16px] sm:text-[23px] font-semibold tracking-tight leading-snug text-white">
+                  <div>{side}</div>
+                  <div>
+                    <RollingNumber value={formattedQty} /> BNB
+                  </div>
+                  <div className="text-[14px] sm:text-[20px] text-[#E0F2FE]">
+                    @ <RollingNumber value={formattedPrice} /> USDT
                   </div>
                 </div>
 
-                {/* Bottom Right Pair: Engraved Emerald Notary Stamp + 60-Tick Radial Chronograph */}
+                {/* Engraved Stamp + 60-Tick Radial SLA Dial */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pt-1">
-                  {/* Tilted Engraved Notary Stamp */}
                   <div
-                    className="px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-sm border font-mono-tabular text-[9px] sm:text-[10px] leading-tight shrink-0"
+                    className="px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-lg border font-mono-num text-[9px] sm:text-[10px] leading-tight shrink-0"
                     style={{
-                      transform: 'rotate(-3.5deg)',
+                      transform: 'rotate(-3deg)',
                       borderColor:
                         slaRecord?.onChainStatus === 'BREACHED'
-                          ? 'rgba(242, 92, 98, 0.65)'
+                          ? 'rgba(251, 113, 133, 0.65)'
                           : slaRecord
-                            ? 'rgba(62, 207, 149, 0.62)'
-                            : 'rgba(224, 173, 72, 0.45)',
+                            ? 'rgba(52, 211, 153, 0.65)'
+                            : 'rgba(125, 211, 252, 0.45)',
                       backgroundColor:
                         slaRecord?.onChainStatus === 'BREACHED'
-                          ? 'rgba(242, 92, 98, 0.11)'
+                          ? 'rgba(251, 113, 133, 0.14)'
                           : slaRecord
-                            ? 'rgba(62, 207, 149, 0.09)'
-                            : 'rgba(224, 173, 72, 0.07)',
+                            ? 'rgba(52, 211, 153, 0.12)'
+                            : 'rgba(56, 189, 248, 0.1)',
                       color:
                         slaRecord?.onChainStatus === 'BREACHED'
-                          ? '#F25C62'
+                          ? '#FDA4AF'
                           : slaRecord
-                            ? '#3ECF95'
-                            : '#E0AD48',
+                            ? '#34D399'
+                            : '#7DD3FC',
                     }}
                   >
                     <div className="opacity-85">verifyPreimage:</div>
@@ -437,7 +377,6 @@ export function SplitProofVaultSlip({
                     </div>
                   </div>
 
-                  {/* Mechanical 60-Tick SLA Dial */}
                   <div className="origin-right scale-[0.82] sm:scale-100">
                     <MechanicalChronometer
                       secondsLeft={secondsLeft}
@@ -449,75 +388,70 @@ export function SplitProofVaultSlip({
               </div>
             </div>
 
-            {/* Bottom Micro-Footer */}
-            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t font-mono-tabular text-[9px] sm:text-[10px] tracking-[0.06em]" style={{ borderColor: 'rgba(255,255,255,0.08)', color: '#7D8796' }}>
-              <span className="truncate">PRIVATE PREIMAGE</span>
+            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
+              <span className="truncate">PRIVATE PREIMAGE · CLIENT-ONLY</span>
               <span className="shrink-0">{slaRecord?.orderRef ? slaRecord.orderRef.slice(0, 14) : 'BNB-USDT · GTC'}</span>
             </div>
           </div>
 
-          {/* CLIPPED OVERLAY LAYER (LEFT OF BRASS BLADE): PUBLIC BSCSCAN EXPOSURE */}
+          {/* CLIPPED OVERLAY LAYER (LEFT OF CRYSTAL BLADE): PUBLIC BSCSCAN EXPOSURE */}
           <div
             className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-7 min-h-[316px] sm:min-h-[336px] pointer-events-none"
             style={{
-              background: 'linear-gradient(168deg, #1A1E26 0%, #13161C 58%, #0E1015 100%)',
+              background:
+                'linear-gradient(155deg, rgba(28, 39, 68, 0.96) 0%, rgba(15, 22, 42, 0.98) 58%, rgba(12, 18, 36, 0.98) 100%)',
               clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
               transition: isDragging ? 'none' : 'clip-path 300ms cubic-bezier(0.19, 1, 0.22, 1)',
             }}
           >
-            {/* Top Serial Header */}
-            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.09)' }}>
-              <span className="font-mono-tabular text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] truncate" style={{ color: '#C6A15B' }}>
-                SPLIT-PROOF SLIP // BSC97
+            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-white/10">
+              <span className="font-mono-num text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] text-[#93C5FD] truncate">
+                Split-Proof Slip · BSC97
               </span>
-              <span className="font-mono-tabular text-[9.5px] sm:text-[10px] tracking-[0.08em] shrink-0" style={{ color: '#8E97A6' }}>
-                PUBLIC LEDGER
+              <span className="font-mono-num text-[9.5px] sm:text-[10px] text-[#94A3B8] shrink-0">
+                Public Ledger
               </span>
             </div>
 
-            {/* Body: Public Ciphertext View */}
             <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4 sm:py-5">
-              {/* Left Primary Public Exposure (Visible at default 50%) */}
               <div className="pr-2 sm:pr-3 space-y-2.5 sm:space-y-3">
-                <div className="font-mono-tabular text-[15px] sm:text-[21px] leading-[1.35] tracking-tight" style={{ color: '#A5AEBC' }}>
+                <div className="font-mono-num text-[15px] sm:text-[21px] leading-[1.35] tracking-tight text-[#CBD5E1]">
                   <div>Public BscScan:</div>
-                  <div className="text-[#D5DCE6]">{activeCommitment.slice(0, 10)}…</div>
-                  <div style={{ color: '#8B95A5' }}>0 bytes leaked</div>
+                  <div className="text-white font-semibold">{activeCommitment.slice(0, 10)}…</div>
+                  <div className="text-[#93C5FD]">0 bytes leaked</div>
                 </div>
 
-                <div className="font-mono-tabular text-[8.5px] sm:text-[9.5px] leading-relaxed break-all opacity-55" style={{ color: '#8C96A6' }}>
+                <div className="font-mono-num text-[8.5px] sm:text-[9.5px] leading-relaxed break-all text-[#94A3B8]/70">
                   {activeCommitment}
                 </div>
               </div>
 
-              {/* Right Extended Public Metadata (Revealed when dragging blade > 55% to full BscScan view) */}
-              <div className="pl-2 sm:pl-3 space-y-2 font-mono-tabular text-[10px] sm:text-[11px]" style={{ color: '#9DA7B7' }}>
-                <div className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em]" style={{ color: '#C6A15B' }}>
+              <div className="pl-2 sm:pl-3 space-y-2 font-mono-num text-[10px] sm:text-[11px] text-[#CBD5E1]">
+                <div className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#93C5FD]">
                   On-Chain Struct Exposure
                 </div>
                 <div>
-                  <span className="text-[#788292]">recordId: </span>
-                  <span className="text-[#DCE2EB]">{activeRecordId.slice(0, 12)}…</span>
+                  <span className="text-[#94A3B8]">recordId: </span>
+                  <span className="text-white">{activeRecordId.slice(0, 12)}…</span>
                 </div>
                 <div>
-                  <span className="text-[#788292]">token / side: </span>
-                  <span style={{ color: '#3ECF95' }}>REDACTED (0 B)</span>
+                  <span className="text-[#94A3B8]">token / side: </span>
+                  <span className="text-[#34D399]">REDACTED (0 B)</span>
                 </div>
                 <div>
-                  <span className="text-[#788292]">price / size: </span>
-                  <span style={{ color: '#3ECF95' }}>REDACTED (0 B)</span>
+                  <span className="text-[#94A3B8]">price / size: </span>
+                  <span className="text-[#34D399]">REDACTED (0 B)</span>
                 </div>
                 <div>
-                  <span className="text-[#788292]">slaWindow: </span>
-                  <span className="text-[#DCE2EB]">{slaWindowSec}s immutable</span>
+                  <span className="text-[#94A3B8]">slaWindow: </span>
+                  <span className="text-white">{slaWindowSec}s immutable</span>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Lock Seal */}
-            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t font-mono-tabular text-[9px] sm:text-[10px] tracking-[0.06em]" style={{ borderColor: 'rgba(255,255,255,0.09)', color: '#8B95A5' }}>
+            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
               <span className="inline-flex items-center gap-1.5 truncate">
-                <Lock className="w-3 h-3 shrink-0" style={{ color: '#C68B1B' }} />
+                <Lock className="w-3 h-3 shrink-0 text-[#38BDF8]" />
                 BLINDED KECCAK256
               </span>
               <span className="shrink-0">{slaRecord ? 'COMMITTED' : 'PREVIEW'}</span>
@@ -528,7 +462,7 @@ export function SplitProofVaultSlip({
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Drag brass X-Ray blade between Public BscScan hash and Private Wallet Preimage"
+            aria-label="Drag crystal X-Ray blade between Public BscScan hash and Private Wallet Preimage"
             aria-valuemin={8}
             aria-valuemax={92}
             aria-valuenow={splitPct}
@@ -541,7 +475,7 @@ export function SplitProofVaultSlip({
           />
         </div>
 
-        {/* PROTRUDING MACHINED BURNISHED-BRASS X-RAY BLADE (extends 12px above & below card like mockup!) */}
+        {/* PROTRUDING LUMINOUS CRYSTAL X-RAY BLADE */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 bottom-0 z-40 flex items-center justify-center"
@@ -551,197 +485,165 @@ export function SplitProofVaultSlip({
             transition: isDragging ? 'none' : 'left 300ms cubic-bezier(0.19, 1, 0.22, 1)',
           }}
         >
-          {/* Continuous Vertical Burnished-Brass Hairline */}
           <div
-            className="w-[1.5px] h-full"
+            className="w-[2px] h-full rounded-full"
             style={{
               background:
-                'linear-gradient(180deg, rgba(198,139,27,0.18) 0%, #D9A43B 12%, #E5B95C 50%, #C68B1B 88%, rgba(198,139,27,0.18) 100%)',
-              boxShadow: '0 0 12px rgba(198, 139, 27, 0.28)',
+                'linear-gradient(180deg, rgba(147,197,253,0.18) 0%, #7DD3FC 14%, #38BDF8 50%, #2563EB 86%, rgba(37,99,235,0.18) 100%)',
+              boxShadow: '0 0 14px rgba(56, 189, 248, 0.55)',
             }}
           />
-          {/* Knurled Tactile Brass Pill Grip */}
-          <div className="brass-handle absolute w-3 h-11 rounded-full flex flex-col items-center justify-center gap-[2.5px]">
-            <span className="w-1.5 h-[1px] bg-black/35 rounded-full" />
-            <span className="w-1.5 h-[1px] bg-black/35 rounded-full" />
-            <span className="w-1.5 h-[1px] bg-black/35 rounded-full" />
-            <span className="w-1.5 h-[1px] bg-black/35 rounded-full" />
+          <div className="crystal-blade-handle absolute w-3.5 h-11 rounded-full flex flex-col items-center justify-center gap-[2.5px]">
+            <span className="w-1.5 h-[1px] bg-white/75 rounded-full" />
+            <span className="w-1.5 h-[1px] bg-white/75 rounded-full" />
+            <span className="w-1.5 h-[1px] bg-white/75 rounded-full" />
+            <span className="w-1.5 h-[1px] bg-white/75 rounded-full" />
           </div>
         </div>
       </div>
 
-      {/* Subtle Drag Affordance Caption */}
-      <div className="flex items-center justify-between text-[11px] px-1" style={{ color: 'var(--ink-tertiary)' }}>
-        <span>Drag the brass blade to compare BscScan exposure against wallet preimage</span>
-        <span className="font-mono-tabular">{splitPct}% veil</span>
+      <div className="flex items-center justify-between text-[11.5px] px-1 text-[#64748B]">
+        <span>Drag the crystal blade to compare BscScan exposure against wallet preimage</span>
+        <span className="font-mono-num">{splitPct}% veil</span>
       </div>
 
-      {/* DAYLIGHT NOTARY EXECUTION & DISPUTE DOCK */}
-      <div className="paper-sheet p-5 space-y-3.5">
-        <div className="flex items-start justify-between gap-3">
+      {/* LIQUID GLASS NOTARY EXECUTION & DISPUTE DOCK */}
+      <LiquidCard className="p-5 sm:p-6">
+        <div className="space-y-4">
           <div>
-            <h3 className="text-[13px] font-semibold" style={{ color: 'var(--ink-primary)' }}>
-              Blinded Payout-SLA Notary
-            </h3>
-            <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-              Commits only a salted <code className="font-mono-tabular">bytes32</code> hash on BSC Testnet so stalled
-              payouts (Dec 8 <code className="font-mono-tabular">t/42926</code>, Dec 23{' '}
-              <code className="font-mono-tabular">t/42994</code>) yield cryptographic arbitration proof without
-              exposing order size or price.
+            <h3 className="text-[14px] font-semibold text-[#0F172A]">Blinded Payout-SLA Notary</h3>
+            <p className="text-xs mt-1 leading-relaxed text-[#475569]">
+              Commits only a salted <code className="font-mono-num">bytes32</code> hash on BSC Testnet so stalled
+              payouts (Dec 8 <code className="font-mono-num">t/42926</code>, Dec 23{' '}
+              <code className="font-mono-num">t/42994</code>) yield cryptographic arbitration proof without exposing
+              order size or price.
             </p>
           </div>
-        </div>
 
-        {/* Step A: Anchor Blinded SLA Button */}
-        <button
-          type="button"
-          onClick={onAnchor}
-          disabled={anchorLoading || !hasSigner || !hasQuoteAndWitness}
-          className="btn-carbon w-full flex items-center justify-center gap-2 py-2.5"
-        >
-          <Lock className="w-3.5 h-3.5" />
-          {anchorLoading
-            ? 'Signing Deterministic Salt + EIP-712 Anchor…'
-            : slaRecord
-              ? `Re-Anchor Blinded SLA (${slaWindowSec}s Window)`
-              : `Anchor Blinded SLA (${slaWindowSec}s Testnet Window)`}
-        </button>
-
-        {!hasQuoteAndWitness && !slaRecord && (
-          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--ink-tertiary)' }}>
-            Fetch a live Ed25519 quote &amp; Intel TDX witness root on the left to unlock live BSC Testnet anchoring.
-          </p>
-        )}
-
-        {anchorError && (
-          <div
-            className="px-3 py-2.5 rounded-lg border text-xs"
-            style={{
-              backgroundColor: 'var(--vermilion-day-soft)',
-              borderColor: 'rgba(196, 40, 49, 0.24)',
-              color: 'var(--vermilion-day)',
-            }}
+          <JellyButton
+            variant="dark"
+            onClick={onAnchor}
+            disabled={anchorLoading || !hasSigner || !hasQuoteAndWitness}
+            className="w-full !py-3"
           >
-            {anchorError}
-          </div>
-        )}
+            <Lock className="w-3.5 h-3.5" />
+            {anchorLoading
+              ? 'Signing Deterministic Salt + EIP-712 Anchor…'
+              : slaRecord
+                ? `Re-Anchor Blinded SLA (${slaWindowSec}s Window)`
+                : `Anchor Blinded SLA (${slaWindowSec}s Testnet Window)`}
+          </JellyButton>
 
-        {/* Anchored Transaction Ledger & Breach Controls */}
-        {slaRecord && (
-          <div className="pt-3 border-t space-y-3" style={{ borderColor: 'var(--ledger-rule)' }}>
-            {/* Clean Borderless Key-Value Proof Rows */}
-            <div className="space-y-1.5 text-xs font-mono-tabular">
-              <div className="flex items-center justify-between py-1">
-                <span style={{ color: 'var(--ink-tertiary)' }}>On-Chain Status</span>
-                <span
-                  className="font-semibold"
-                  style={{
-                    color:
+          {!hasQuoteAndWitness && !slaRecord && (
+            <p className="text-[11.5px] text-[#64748B]">
+              Fetch a live Ed25519 quote &amp; Intel TDX witness root on the left to unlock live BSC Testnet anchoring.
+            </p>
+          )}
+
+          {anchorError && <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2.5 text-xs">{anchorError}</div>}
+
+          {slaRecord && (
+            <div className="pt-3 border-t border-white/75 space-y-3">
+              <div className="liquid-subcard p-3.5 space-y-2 text-xs font-mono-num">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#64748B]">On-Chain Status</span>
+                  <span
+                    className={
                       slaRecord.onChainStatus === 'BREACHED'
-                        ? 'var(--vermilion-day)'
-                        : 'var(--emerald-day)',
-                  }}
-                >
-                  {slaRecord.onChainStatus}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between py-1 border-t" style={{ borderColor: 'var(--ledger-rule)' }}>
-                <span style={{ color: 'var(--ink-tertiary)' }}>SLA Deadline</span>
-                <span className="font-medium" style={{ color: 'var(--ink-primary)' }}>
-                  {slaRecord.onChainStatus === 'BREACHED'
-                    ? 'Breach Recorded'
-                    : secondsLeft > 0
-                      ? `${secondsLeft}s remaining`
-                      : 'Expired · Ready for Breach'}
-                </span>
-              </div>
-
-              {slaRecord.registerTxHash && (
-                <a
-                  href={`https://testnet.bscscan.com/tx/${slaRecord.registerTxHash}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between py-1 border-t hover:underline"
-                  style={{ borderColor: 'var(--ledger-rule)', color: 'var(--brass-day)' }}
-                >
-                  <span>Register Tx · {slaRecord.registerTxHash.slice(0, 14)}…</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-
-              {slaRecord.breachTxHash && (
-                <a
-                  href={`https://testnet.bscscan.com/tx/${slaRecord.breachTxHash}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between py-1 border-t hover:underline"
-                  style={{ borderColor: 'var(--ledger-rule)', color: 'var(--vermilion-day)' }}
-                >
-                  <span>Breach Tx · {slaRecord.breachTxHash.slice(0, 14)}…</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
-
-            {/* Step B: Trigger On-Chain Breach (after 30s deadline) */}
-            <button
-              type="button"
-              onClick={onTriggerBreach}
-              disabled={breachLoading || secondsLeft > 0}
-              className="btn-hairline w-full flex items-center justify-center gap-2 py-2.5"
-              style={{
-                borderColor: secondsLeft === 0 ? 'var(--vermilion-day)' : undefined,
-                color: secondsLeft === 0 ? 'var(--vermilion-day)' : undefined,
-              }}
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              {breachLoading
-                ? 'Recording On-Chain Breach + Fresh TDX Root…'
-                : secondsLeft > 0
-                  ? `Wait ${secondsLeft}s for On-Chain SLA Deadline`
-                  : 'Trigger SLA Breach (Replay Dec-2026 t/42926 Payout Gap)'}
-            </button>
-
-            {/* Step C: Selective-Disclosure Dispute Pack Export */}
-            {disputeBundle && localBundleCheck && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28, ease: EASE_EXPO }}
-                className="p-3.5 rounded-xl border space-y-2.5"
-                style={{
-                  backgroundColor: 'var(--emerald-day-soft)',
-                  borderColor: 'rgba(10, 122, 81, 0.24)',
-                }}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--emerald-day)' }}>
-                    <ShieldCheck className="w-4 h-4" />
-                    Dispute Evidence Verified
-                  </span>
-                  <span className="font-mono-tabular text-[11px]" style={{ color: 'var(--emerald-day)' }}>
-                    commit={String(localBundleCheck.commitmentMatches)} · id={String(localBundleCheck.recordIdMatches)}
+                        ? 'jelly-badge-rose px-2.5 py-0.5 rounded-full font-semibold text-[11px]'
+                        : 'jelly-badge-mint px-2.5 py-0.5 rounded-full font-semibold text-[11px]'
+                    }
+                  >
+                    {slaRecord.onChainStatus}
                   </span>
                 </div>
-                <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-                  Share privately with NEAR arbitration — proves quote signature, TDX witness root (
-                  <code className="font-mono-tabular">{disputeBundle.tdxWitnessAtCommit.treeSize}</code> leaves), and
-                  BSC Testnet breach timestamp with zero public forum exposure.
-                </p>
-                <button
-                  type="button"
-                  onClick={onDownloadDispute}
-                  className="btn-carbon w-full flex items-center justify-center gap-2 py-2.5"
+
+                <div className="flex items-center justify-between pt-2 border-t border-white/70">
+                  <span className="text-[#64748B]">SLA Deadline</span>
+                  <span className="font-semibold text-[#0F172A]">
+                    {slaRecord.onChainStatus === 'BREACHED'
+                      ? 'Breach Recorded'
+                      : secondsLeft > 0
+                        ? `${secondsLeft}s remaining`
+                        : 'Expired · Ready for Breach'}
+                  </span>
+                </div>
+
+                {slaRecord.registerTxHash && (
+                  <a
+                    href={`https://testnet.bscscan.com/tx/${slaRecord.registerTxHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between pt-2 border-t border-white/70 text-[#1D4ED8] hover:underline"
+                  >
+                    <span>Register Tx · {slaRecord.registerTxHash.slice(0, 14)}…</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+
+                {slaRecord.breachTxHash && (
+                  <a
+                    href={`https://testnet.bscscan.com/tx/${slaRecord.breachTxHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between pt-2 border-t border-white/70 text-[#DC2626] hover:underline"
+                  >
+                    <span>Breach Tx · {slaRecord.breachTxHash.slice(0, 14)}…</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+
+              <JellyButton
+                variant="glass"
+                onClick={onTriggerBreach}
+                disabled={breachLoading || secondsLeft > 0}
+                className="w-full !py-2.5"
+                style={{
+                  color: secondsLeft === 0 ? '#DC2626' : undefined,
+                  borderColor: secondsLeft === 0 ? 'rgba(220, 38, 38, 0.35)' : undefined,
+                }}
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                {breachLoading
+                  ? 'Recording On-Chain Breach + Fresh TDX Root…'
+                  : secondsLeft > 0
+                    ? `Wait ${secondsLeft}s for On-Chain SLA Deadline`
+                    : 'Trigger SLA Breach (Replay Dec-2026 t/42926)'}
+              </JellyButton>
+
+              {disputeBundle && localBundleCheck && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={JELLY_POP}
+                  className="jelly-badge-mint rounded-[20px] p-4 space-y-2.5"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  Download Dispute Evidence Bundle (.json)
-                </button>
-              </motion.div>
-            )}
-          </div>
-        )}
-      </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold inline-flex items-center gap-1.5 text-[#0B746A]">
+                      <ShieldCheck className="w-4 h-4" />
+                      Dispute Evidence Verified
+                    </span>
+                    <span className="font-mono-num text-[11px] text-[#0B746A]">
+                      commit={String(localBundleCheck.commitmentMatches)} · id=
+                      {String(localBundleCheck.recordIdMatches)}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] leading-relaxed text-[#334155]">
+                    Share privately with NEAR arbitration — proves quote signature, TDX witness root (
+                    <code className="font-mono-num">{disputeBundle.tdxWitnessAtCommit.treeSize}</code> leaves), and BSC
+                    Testnet breach timestamp with zero public forum exposure.
+                  </p>
+                  <JellyButton variant="primary" onClick={onDownloadDispute} className="w-full !py-2.5">
+                    <Download className="w-3.5 h-3.5" />
+                    Download Dispute Evidence Bundle (.json)
+                  </JellyButton>
+                </motion.div>
+              )}
+            </div>
+          )}
+        </div>
+      </LiquidCard>
     </div>
   );
 }

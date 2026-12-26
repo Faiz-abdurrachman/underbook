@@ -17,6 +17,8 @@ import {
   fetchTokenCatalogSummary,
 } from '@underbook/intents-core';
 import { API_BASE_URL, type ApiHealthState } from '../App';
+import { JELLY_GENTLE } from '../lib/jelly';
+import { JellyButton, LiquidCard, LiquidSubcard, LiquidTabBar } from './LiquidPrimitives';
 import { RollingNumber } from './RollingNumber';
 import { SphinxDarkroomCircuit } from './SphinxDarkroomCircuit';
 
@@ -37,7 +39,11 @@ interface FlowBenchmarkRow {
   status: 'idle' | 'ok' | 'err';
 }
 
-const EASE_EXPO: [number, number, number, number] = [0.19, 1, 0.22, 1];
+const COVERAGE_TABS = [
+  { id: 'all', label: 'All (12)' },
+  { id: 'mixnet', label: 'Mixnet (8)' },
+  { id: 'clearnet', label: 'Clearnet (4)' },
+] as const;
 
 const FLOW_COVERAGE_TABLE = [
   { flow: 'BSC Testnet RPC reads (viem)', host: 'bsc-testnet-rpc.publicnode.com (443)', runtime: 'Browser', route: 'mixnet', reason: 'Unlinks residential IP from queried BSC addresses' },
@@ -133,7 +139,6 @@ export function NymAuditTab({
     const mixFn = (url: RequestInfo | URL, init?: RequestInit) =>
       nymMixFetch(url, { ...init, timeoutMs: 25_000 });
 
-    // BSC Testnet viem over mixFetch
     {
       const t0 = performance.now();
       try {
@@ -162,7 +167,6 @@ export function NymAuditTab({
       setFlows([...updated, ...flows.slice(updated.length)]);
     }
 
-    // NEAR RPC salt
     {
       const t0 = performance.now();
       try {
@@ -190,7 +194,6 @@ export function NymAuditTab({
       setFlows([...updated, ...flows.slice(updated.length)]);
     }
 
-    // Intel TDX Witness Log
     {
       const t0 = performance.now();
       try {
@@ -218,7 +221,6 @@ export function NymAuditTab({
       setFlows([...updated, ...flows.slice(updated.length)]);
     }
 
-    // NEAR 1Click Token Catalog
     {
       const t0 = performance.now();
       try {
@@ -298,29 +300,25 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
 
   return (
     <div className="space-y-6">
-      {/* Editorial Header + Carbon Report Export */}
+      {/* Header Row + Glossy Primary Report Export */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="font-editorial text-[32px] sm:text-[36px] font-normal" style={{ color: 'var(--ink-primary)' }}>
+          <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-[-0.025em] leading-[1.18] text-[#0F172A]">
             Network privacy audit
           </h1>
-          <p className="text-[13px] mt-1.5 leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-            Live browser verification of <code className="font-mono-tabular">@nymproject/mix-fetch@3.1.2</code>,
+          <p className="text-[13.5px] mt-1.5 leading-relaxed text-[#475569]">
+            Live browser verification of <code className="font-mono-num">@nymproject/mix-fetch@3.1.2</code>,
             Fail-Closed Leak Guard enforcement, and strict HTTP CSP host exclusion closing NEAR{' '}
-            <code className="font-mono-tabular">tee.md</code> line 51 (<code className="font-mono-tabular">front-1</code> IP leak).
+            <code className="font-mono-num">tee.md</code> line 51 (<code className="font-mono-num">front-1</code> IP leak).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={exportRoutingReportMarkdown}
-          className="btn-carbon flex items-center gap-2 py-2.5"
-        >
+        <JellyButton variant="primary" onClick={exportRoutingReportMarkdown} className="!py-2.5 !px-4">
           <Download className="w-3.5 h-3.5" />
           Download NYM_ROUTING_REPORT.md
-        </button>
+        </JellyButton>
       </div>
 
-      {/* HERO SIGNATURE VISUALIZER: Floating Matte-Obsidian 3-Hop Sphinx Darkroom Circuit */}
+      {/* HERO SIGNATURE VISUALIZER: Floating Dark Obsidian Liquid Glass 3-Hop Sphinx Darkroom */}
       <SphinxDarkroomCircuit
         tunnel={tunnel}
         exitIp={ipDiff?.mixnetIp ?? null}
@@ -336,66 +334,60 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
         }))}
       />
 
-      {/* Paired Daylight Instrument Console (Single Paper Sheet Divided by 1 Hairline — Zero Matryoshka Boxes) */}
-      <section className="paper-sheet overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x" style={{ borderColor: 'var(--ledger-rule)' }}>
-          {/* Left Instrument: Clearnet vs Nym IPR IP Echo */}
-          <div className="p-6 space-y-4">
+      {/* Paired Two-Column Liquid Glass Diagnostics Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Card 1: Direct Clearnet vs Nym Exit IP Echo */}
+        <LiquidCard className="p-6">
+          <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-[14px] font-semibold" style={{ color: 'var(--ink-primary)' }}>
-                  Direct Clearnet vs. Nym Exit IP Echo
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--ink-tertiary)' }}>
+                <h2 className="text-[15px] font-semibold text-[#0F172A]">Direct Clearnet vs. Nym Exit IP Echo</h2>
+                <p className="text-xs mt-0.5 text-[#64748B]">
                   Compares browser clearnet baseline against 3-hop Nym IPR exit. Real IP redacted on export.
                 </p>
               </div>
-              <button
-                type="button"
+              <JellyButton
+                variant="glass"
                 onClick={runIpEchoAudit}
                 disabled={ipRunning || tunnel.status !== 'ready'}
-                className="btn-hairline !py-1.5 !px-3 !text-xs inline-flex items-center gap-1.5"
+                className="!px-3.5 !py-1.5 !text-xs"
               >
                 <Play className="w-3 h-3" />
                 {ipRunning ? 'Probing…' : 'Run IP Echo'}
-              </button>
+              </JellyButton>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-1 font-mono-tabular">
-              <div>
-                <div className="text-[11px]" style={{ color: 'var(--ink-tertiary)' }}>
-                  Direct Clearnet (Redacted)
-                </div>
-                <div className="text-[16px] font-semibold mt-1" style={{ color: 'var(--ink-primary)' }}>
+            <div className="grid grid-cols-2 gap-3 font-mono-num">
+              <LiquidSubcard className="p-3.5">
+                <div className="text-[11px] text-[#64748B]">Direct Clearnet (Redacted)</div>
+                <div className="text-[16px] font-semibold mt-1 text-[#0F172A]">
                   {ipDiff ? redactIpAddress(ipDiff.directIp) : '—'}
                 </div>
-                <div className="text-[11px] mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+                <div className="text-[11px] mt-0.5 text-[#64748B]">
                   {ipDiff?.directMs != null ? `${ipDiff.directMs} ms baseline` : 'Click Run IP Echo'}
                 </div>
-              </div>
+              </LiquidSubcard>
 
-              <div className="pl-4 border-l" style={{ borderColor: 'var(--ledger-rule)' }}>
-                <div className="text-[11px]" style={{ color: 'var(--ink-tertiary)' }}>
-                  Nym Mixnet IPR Exit
-                </div>
-                <div className="text-[16px] font-semibold mt-1" style={{ color: 'var(--emerald-day)' }}>
+              <LiquidSubcard className="p-3.5">
+                <div className="text-[11px] text-[#64748B]">Nym Mixnet IPR Exit</div>
+                <div className="text-[16px] font-semibold mt-1 text-[#0B746A]">
                   {ipDiff?.mixnetIp || tunnel.exitIp || 'Warming…'}
                 </div>
-                <div className="text-[11px] mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+                <div className="text-[11px] mt-0.5 text-[#64748B]">
                   {ipDiff?.mixMs != null ? `${ipDiff.mixMs} ms via Sphinx` : '3-layer encrypted'}
                 </div>
-              </div>
+              </LiquidSubcard>
             </div>
 
             {ipDiff && (
               <div
-                className="px-3 py-2 rounded-lg text-xs flex items-center gap-2 font-mono-tabular"
-                style={{
-                  backgroundColor: ipDiff.changed ? 'var(--emerald-day-soft)' : 'var(--vermilion-day-soft)',
-                  color: ipDiff.changed ? 'var(--emerald-day)' : 'var(--vermilion-day)',
-                }}
+                className={`${ipDiff.changed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[16px] px-3.5 py-2.5 text-xs flex items-center gap-2 font-mono-num`}
               >
-                {ipDiff.changed ? <ShieldCheck className="w-4 h-4 shrink-0" /> : <ShieldAlert className="w-4 h-4 shrink-0" />}
+                {ipDiff.changed ? (
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                ) : (
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                )}
                 <span>
                   {ipDiff.error
                     ? ipDiff.error
@@ -406,146 +398,117 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
               </div>
             )}
           </div>
+        </LiquidCard>
 
-          {/* Right Instrument: Controlled Fail-Closed Leak Guard Red-Team Test */}
-          <div className="p-6 space-y-4">
+        {/* Card 2: Controlled Fail-Closed Leak Guard Red-Team Test */}
+        <LiquidCard className="p-6">
+          <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-[14px] font-semibold" style={{ color: 'var(--ink-primary)' }}>
-                  Fail-Closed Leak Guard Bypass Test
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--ink-tertiary)' }}>
-                  Fires unrouted <code className="font-mono-tabular">window.fetch(1click)</code> against the CSP + JS bulkhead.
+                <h2 className="text-[15px] font-semibold text-[#0F172A]">Fail-Closed Leak Guard Bypass Test</h2>
+                <p className="text-xs mt-0.5 text-[#64748B]">
+                  Fires unrouted <code className="font-mono-num">window.fetch(1click)</code> against the CSP + JS bulkhead.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleBypassTest}
-                className="btn-hairline !py-1.5 !px-3 !text-xs inline-flex items-center gap-1.5"
-              >
-                <ShieldAlert className="w-3.5 h-3.5" style={{ color: 'var(--vermilion-day)' }} />
+              <JellyButton variant="glass" onClick={handleBypassTest} className="!px-3.5 !py-1.5 !text-xs">
+                <ShieldAlert className="w-3.5 h-3.5 text-[#DC2626]" />
                 Trigger Bypass Attempt
-              </button>
+              </JellyButton>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-1 font-mono-tabular">
-              <div>
-                <div className="text-[11px]" style={{ color: 'var(--ink-tertiary)' }}>
-                  Guard Mode
-                </div>
-                <div className="text-[15px] font-semibold mt-1" style={{ color: 'var(--emerald-day)' }}>
+            <div className="grid grid-cols-3 gap-2.5 font-mono-num">
+              <LiquidSubcard className="p-3">
+                <div className="text-[10.5px] text-[#64748B]">Guard Mode</div>
+                <div className="text-[14px] font-semibold mt-1 text-[#0B746A]">
                   {leakState.failClosed ? 'FAIL_CLOSED' : 'OFF'}
                 </div>
-              </div>
-              <div className="pl-3 border-l" style={{ borderColor: 'var(--ledger-rule)' }}>
-                <div className="text-[11px]" style={{ color: 'var(--ink-tertiary)' }}>
-                  Protected Hosts
-                </div>
-                <div className="text-[15px] font-semibold mt-1" style={{ color: 'var(--ink-primary)' }}>
-                  6 Omitted
-                </div>
-              </div>
-              <div className="pl-3 border-l" style={{ borderColor: 'var(--ledger-rule)' }}>
-                <div className="text-[11px]" style={{ color: 'var(--ink-tertiary)' }}>
-                  Blocked Count
-                </div>
-                <div className="text-[15px] font-semibold mt-1" style={{ color: 'var(--ink-primary)' }}>
+              </LiquidSubcard>
+              <LiquidSubcard className="p-3">
+                <div className="text-[10.5px] text-[#64748B]">Protected Hosts</div>
+                <div className="text-[14px] font-semibold mt-1 text-[#0F172A]">6 Omitted</div>
+              </LiquidSubcard>
+              <LiquidSubcard className="p-3">
+                <div className="text-[10.5px] text-[#64748B]">Blocked Count</div>
+                <div className="text-[14px] font-semibold mt-1 text-[#0F172A]">
                   <RollingNumber value={blockedCount} />
                 </div>
-              </div>
+              </LiquidSubcard>
             </div>
 
             {bypassResult ? (
               <div
-                className="px-3 py-2 rounded-lg text-[11.5px] font-mono-tabular break-all"
-                style={{
-                  backgroundColor: bypassResult.passed ? 'var(--emerald-day-soft)' : 'var(--vermilion-day-soft)',
-                  color: bypassResult.passed ? 'var(--emerald-day)' : 'var(--vermilion-day)',
-                }}
+                className={`${bypassResult.passed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[16px] px-3.5 py-2.5 text-[11.5px] font-mono-num break-all`}
               >
                 {bypassResult.passed ? 'PASS (BLOCKED) · ' : 'FAIL · '}
                 {bypassResult.blockedError}
               </div>
             ) : (
-              <div className="text-xs" style={{ color: 'var(--ink-tertiary)' }}>
+              <div className="text-xs text-[#64748B]">
                 Trigger a live bypass attempt to fire a clearnet packet against the Fail-Closed bulkhead above.
               </div>
             )}
           </div>
-        </div>
-      </section>
+        </LiquidCard>
+      </div>
 
-      {/* Live 4-Flow Mixnet Latency Proof with Proportional Trace Bars */}
-      <section className="paper-sheet p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Live 4-Flow Mixnet Latency Proof (Aave-Style Liquid Glass Table) */}
+      <LiquidCard className="overflow-hidden">
+        <div className="px-6 py-4 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[15px] font-semibold" style={{ color: 'var(--ink-primary)' }}>
-              Live 4-Flow Mixnet Latency Proof
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--ink-tertiary)' }}>
+            <h2 className="text-[15px] font-semibold text-[#0F172A]">Live 4-Flow Mixnet Latency Proof</h2>
+            <p className="text-xs mt-0.5 text-[#64748B]">
               Executes 4 real BNB + NEAR calls directly through the browser Web Worker Sphinx tunnel.
             </p>
           </div>
-          <button
-            type="button"
+          <JellyButton
+            variant="dark"
             onClick={runFourFlowBenchmark}
             disabled={benchRunning || tunnel.status !== 'ready'}
-            className="btn-carbon !py-2 !px-3.5 !text-xs inline-flex items-center gap-1.5"
+            className="!px-4 !py-2 !text-xs"
           >
             <Play className="w-3 h-3" />
             {benchRunning ? 'Running 4 Live Mixnet Flows…' : 'Run All 4 Live Flows'}
-          </button>
+          </JellyButton>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto px-6 py-2">
           <table className="w-full text-xs text-left border-collapse">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--ledger-rule)', color: 'var(--ink-tertiary)' }}>
-                <th className="py-2.5 pr-4 font-medium">Real Application Flow</th>
-                <th className="py-2.5 pr-4 font-medium">Target Host</th>
-                <th className="py-2.5 pr-4 font-medium w-44">Latency Trace</th>
-                <th className="py-2.5 font-medium">Live Cryptographic Output</th>
+              <tr className="border-b border-white/75 text-[#64748B]">
+                <th className="py-3 pr-4 font-medium">Real Application Flow</th>
+                <th className="py-3 pr-4 font-medium">Target Host</th>
+                <th className="py-3 pr-4 font-medium w-44">Latency Trace</th>
+                <th className="py-3 font-medium">Live Cryptographic Output</th>
               </tr>
             </thead>
-            <tbody className="font-mono-tabular">
+            <tbody className="font-mono-num divide-y divide-white/60">
               {flows.map((f) => {
                 const pct = f.mixMs != null ? Math.max(8, Math.min(100, Math.round((f.mixMs / maxFlowMs) * 100))) : 0;
                 return (
-                  <tr
-                    key={f.id}
-                    className="hover:bg-[var(--ledger-hover)] transition-colors"
-                    style={{ borderBottom: '1px solid var(--ledger-rule)' }}
-                  >
-                    <td className="py-3 pr-4 font-sans font-medium" style={{ color: 'var(--ink-primary)' }}>
-                      {f.label}
-                    </td>
-                    <td className="py-3 pr-4 text-[11.5px]" style={{ color: 'var(--ink-secondary)' }}>
-                      {f.host}
-                    </td>
+                  <tr key={f.id} className="hover:bg-white/55 transition-colors">
+                    <td className="py-3 pr-4 font-sans font-medium text-[#0F172A]">{f.label}</td>
+                    <td className="py-3 pr-4 text-[11.5px] text-[#475569]">{f.host}</td>
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-2.5">
-                        <div
-                          className="h-1.5 flex-1 rounded-full overflow-hidden"
-                          style={{ backgroundColor: 'var(--ledger-subtle)' }}
-                        >
+                        <div className="h-2 flex-1 rounded-full overflow-hidden bg-slate-200/70">
                           {f.mixMs != null && (
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${pct}%` }}
-                              transition={{ duration: 0.42, ease: EASE_EXPO }}
+                              transition={JELLY_GENTLE}
                               className="h-full rounded-full"
                               style={{
-                                backgroundColor:
+                                background:
                                   f.status === 'ok'
-                                    ? 'var(--emerald-day)'
+                                    ? 'linear-gradient(90deg, #2563EB, #0D9488)'
                                     : f.status === 'err'
-                                      ? 'var(--vermilion-day)'
-                                      : 'var(--ink-muted)',
+                                      ? '#DC2626'
+                                      : '#94A3B8',
                               }}
                             />
                           )}
                         </div>
-                        <span className="w-16 text-right font-semibold" style={{ color: 'var(--ink-primary)' }}>
+                        <span className="w-16 text-right font-semibold text-[#0F172A]">
                           {f.mixMs != null ? `${f.mixMs} ms` : '—'}
                         </span>
                       </div>
@@ -555,10 +518,10 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
                       style={{
                         color:
                           f.status === 'ok'
-                            ? 'var(--emerald-day)'
+                            ? '#0B746A'
                             : f.status === 'err'
-                              ? 'var(--vermilion-day)'
-                              : 'var(--ink-muted)',
+                              ? '#DC2626'
+                              : '#64748B',
                       }}
                     >
                       <span className="inline-flex items-center gap-1.5">
@@ -572,106 +535,61 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
             </tbody>
           </table>
         </div>
-      </section>
+      </LiquidCard>
 
-      {/* Complete 12/12 Outbound Network Flow Coverage Ledger with Interactive Filter Pills */}
-      <section className="paper-sheet p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Complete 12/12 Outbound Network Flow Coverage Ledger (Aave-Style Liquid Glass Table) */}
+      <LiquidCard className="overflow-hidden">
+        <div className="px-6 py-4 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[15px] font-semibold" style={{ color: 'var(--ink-primary)' }}>
+            <h2 className="text-[15px] font-semibold text-[#0F172A]">
               Outbound Network Flow Coverage Ledger (12/12 Accounted)
             </h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--ink-tertiary)' }}>
+            <p className="text-xs mt-0.5 text-[#64748B]">
               Every browser and server request is classified explicitly — zero hidden Wagmi or WalletConnect telemetry.
             </p>
           </div>
 
-          {/* Filter Pills */}
-          <div
-            className="inline-flex items-center p-0.5 rounded-lg border text-[11.5px] font-medium"
-            style={{ backgroundColor: 'var(--ledger-subtle)', borderColor: 'var(--ledger-rule)' }}
-            role="group"
-            aria-label="Filter network flows by transport"
-          >
-            {(
-              [
-                { id: 'all', label: 'All (12)' },
-                { id: 'mixnet', label: 'Mixnet (8)' },
-                { id: 'clearnet', label: 'Clearnet (4)' },
-              ] as const
-            ).map((opt) => {
-              const active = coverageFilter === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setCoverageFilter(opt.id)}
-                  className="relative px-2.5 py-1 rounded-md cursor-pointer transition-colors"
-                  style={{ color: active ? 'var(--ink-primary)' : 'var(--ink-tertiary)' }}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="coverage-filter-pill"
-                      transition={{ duration: 0.22, ease: EASE_EXPO }}
-                      className="absolute inset-0 rounded-md shadow-xs"
-                      style={{ backgroundColor: 'var(--ledger-paper)', border: '1px solid var(--ledger-rule)' }}
-                    />
-                  )}
-                  <span className="relative z-10">{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <LiquidTabBar
+            tabs={COVERAGE_TABS}
+            activeId={coverageFilter}
+            onChange={setCoverageFilter}
+            layoutId="coverageFilterBubble"
+          />
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto px-6 py-2">
           <table className="w-full text-xs text-left border-collapse">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--ledger-rule)', color: 'var(--ink-tertiary)' }}>
-                <th className="py-2.5 pr-4 font-medium">Flow</th>
-                <th className="py-2.5 pr-4 font-medium">Host / Endpoint</th>
-                <th className="py-2.5 pr-4 font-medium">Runtime</th>
-                <th className="py-2.5 pr-4 font-medium">Transport</th>
-                <th className="py-2.5 font-medium">Privacy Property / Clearnet Justification</th>
+              <tr className="border-b border-white/75 text-[#64748B]">
+                <th className="py-3 pr-4 font-medium">Flow</th>
+                <th className="py-3 pr-4 font-medium">Host / Endpoint</th>
+                <th className="py-3 pr-4 font-medium">Runtime</th>
+                <th className="py-3 pr-4 font-medium">Transport</th>
+                <th className="py-3 font-medium">Privacy Property / Clearnet Justification</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-white/60">
               {filteredCoverage.map((row) => (
-                <tr
-                  key={row.flow}
-                  className="hover:bg-[var(--ledger-hover)] transition-colors"
-                  style={{ borderBottom: '1px solid var(--ledger-rule)' }}
-                >
-                  <td className="py-2.5 pr-4 font-medium" style={{ color: 'var(--ink-primary)' }}>
-                    {row.flow}
-                  </td>
-                  <td className="py-2.5 pr-4 font-mono-tabular text-[11px]" style={{ color: 'var(--ink-secondary)' }}>
-                    {row.host}
-                  </td>
-                  <td className="py-2.5 pr-4" style={{ color: 'var(--ink-secondary)' }}>
-                    {row.runtime}
-                  </td>
-                  <td className="py-2.5 pr-4 font-mono-tabular">
+                <tr key={row.flow} className="hover:bg-white/55 transition-colors">
+                  <td className="py-2.5 pr-4 font-medium text-[#0F172A]">{row.flow}</td>
+                  <td className="py-2.5 pr-4 font-mono-num text-[11px] text-[#475569]">{row.host}</td>
+                  <td className="py-2.5 pr-4 text-[#475569]">{row.runtime}</td>
+                  <td className="py-2.5 pr-4 font-mono-num">
                     <span
-                      className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
-                      style={{
-                        backgroundColor:
-                          row.route === 'mixnet' ? 'var(--emerald-day-soft)' : 'var(--ledger-subtle)',
-                        color: row.route === 'mixnet' ? 'var(--emerald-day)' : 'var(--ink-secondary)',
-                      }}
+                      className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
+                        row.route === 'mixnet' ? 'jelly-badge-mint' : 'jelly-btn-glass text-[#475569]'
+                      }`}
                     >
                       {row.route}
                     </span>
                   </td>
-                  <td className="py-2.5" style={{ color: 'var(--ink-secondary)' }}>
-                    {row.reason}
-                  </td>
+                  <td className="py-2.5 text-[#475569]">{row.reason}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
+      </LiquidCard>
     </div>
   );
 }
