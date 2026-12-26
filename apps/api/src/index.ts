@@ -170,13 +170,16 @@ app.use(
 app.get('/api/health', async (c) => {
   resetDailyBudgetIfNeeded();
   const t = getTunnelTelemetry();
+  if (t.status === 'idle') {
+    void ensureNymTunnel({ warmUp: true }).catch(() => {});
+  }
   const rssMb = +(process.memoryUsage().rss / (1024 * 1024)).toFixed(1);
   return c.json({
     ok: true,
     service: 'underbook-api',
     nodeVersion: process.version,
     rssMb,
-    nymTunnel: t,
+    nymTunnel: getTunnelTelemetry(),
     partnerApiKeyConfigured: Boolean(PARTNER_API_KEY),
     guardContract: GUARD_ADDRESS || null,
     sandboxRelayerReady: Boolean(bscRelayerWallet && GUARD_ADDRESS && isAddress(GUARD_ADDRESS)),
@@ -538,20 +541,25 @@ app.post('/api/relay/diagnostic', async (c) => {
   }
 });
 
-// Boot warm singleton Nym tunnel at startup (non-blocking so /api/health answers immediately!)
-console.log(`[underbook-api] Starting lean Hono Node ${process.version} server on port ${PORT}...`);
-ensureNymTunnel({ warmUp: true })
-  .then(() => {
-    const t = getTunnelTelemetry();
-    console.log(
-      `[underbook-api] Nym tunnel READY in ${t.setupMs}ms | exitIp=${t.exitIp} | RSS=${(
-        process.memoryUsage().rss /
-        (1024 * 1024)
-      ).toFixed(1)} MB`
-    );
-  })
-  .catch((err) => {
-    console.error('[underbook-api] Nym tunnel warmup failed:', err);
-  });
+export { app };
+export default app;
 
-serve({ fetch: app.fetch, port: PORT, overrideGlobalObjects: false });
+// Boot standalone Node server & warm singleton Nym tunnel when running outside Vercel Fluid Compute
+if (!process.env.VERCEL) {
+  console.log(`[underbook-api] Starting lean Hono Node ${process.version} server on port ${PORT}...`);
+  ensureNymTunnel({ warmUp: true })
+    .then(() => {
+      const t = getTunnelTelemetry();
+      console.log(
+        `[underbook-api] Nym tunnel READY in ${t.setupMs}ms | exitIp=${t.exitIp} | RSS=${(
+          process.memoryUsage().rss /
+          (1024 * 1024)
+        ).toFixed(1)} MB`
+      );
+    })
+    .catch((err) => {
+      console.error('[underbook-api] Nym tunnel warmup failed:', err);
+    });
+
+  serve({ fetch: app.fetch, port: PORT, overrideGlobalObjects: false });
+}

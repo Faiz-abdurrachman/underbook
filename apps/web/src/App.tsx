@@ -10,8 +10,15 @@ import { connectInjectedWallet, createSandboxSigner, type ActiveSigner } from '.
 import { DarkDeskTab } from './components/DarkDeskTab';
 import { NymAuditTab } from './components/NymAuditTab';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || 'http://127.0.0.1:8799';
-export const ENV_GUARD_ADDRESS = (import.meta.env.VITE_UNDERBOOK_GUARD_ADDRESS as string | undefined) || '';
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+export const API_BASE_URL = RAW_API_BASE
+  ? RAW_API_BASE.replace(/\/$/, '')
+  : import.meta.env.DEV
+    ? 'http://127.0.0.1:8799'
+    : '';
+export const ENV_GUARD_ADDRESS =
+  (import.meta.env.VITE_UNDERBOOK_GUARD_ADDRESS as string | undefined)?.trim() ||
+  '0x3078B4434F3cf774608EfA676E86f464Cc2A3203';
 
 export interface ApiHealthState {
   ok: boolean;

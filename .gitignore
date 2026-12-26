@@ -15,6 +15,7 @@ build/
 .vite/
 .turbo/
 .wrangler/
+.vercel/
 *.tsbuildinfo
 
 # Foundry Artifacts & Vendored Deps (restore via: npm run install:contracts)
