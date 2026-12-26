@@ -3,6 +3,7 @@
 **Confidential GTC Limit-Order Desk & Cryptographic Payout-SLA Notary for BNB Chain**
 
 > Built for **BNB Privacy Hackathon** — **NEAR Intents (`Confidential DeFi`)** + **Nym (`Network Privacy`)**  
+> **Live App:** [`https://underbook-beta.vercel.app`](https://underbook-beta.vercel.app) · **Verified BSC Testnet Guard:** [`0x3078B4434F3cf774608EfA676E86f464Cc2A3203`](https://testnet.bscscan.com/address/0x3078B4434F3cf774608EfA676E86f464Cc2A3203)  
 > Architecture designed for ~85% modular reuse on **Arbitrum One + Robinhood Chain (`USDG`)**.
 
 ---
