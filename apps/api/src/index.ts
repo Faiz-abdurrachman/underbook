@@ -67,7 +67,7 @@ const SERVER_HMAC_SECRET =
 
 const ALLOWED_ORIGINS = (
   process.env.ALLOWED_ORIGINS ||
-  'http://localhost:5173,http://127.0.0.1:5173,https://underbook-beta.vercel.app'
+  'https://underbook.faizzz.web.id,https://underbook-beta.vercel.app,http://localhost:5173,http://127.0.0.1:5173'
 )
   .split(',')
   .map((s) => s.trim())
