@@ -439,7 +439,7 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
 
             {bypassResult && (
               <div
-                className={`${bypassResult.passed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[14px] px-3 py-2 text-[11px] font-mono-num break-all`}
+                className={`${bypassResult.passed ? 'jelly-badge-mint' : 'jelly-badge-rose'} rounded-[14px] px-3 py-2 text-[11px] font-mono-num break-words`}
               >
                 {bypassResult.passed ? 'PASS (BLOCKED) · ' : 'FAIL · '}
                 {bypassResult.blockedError}

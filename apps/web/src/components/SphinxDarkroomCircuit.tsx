@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { TunnelTelemetry } from '@underbook/privacy-transport';
-import { JELLY_GENTLE, JELLY_SPRING } from '../lib/jelly';
+import { JELLY_SPRING } from '../lib/jelly';
 import { JellyButton, LiquidCard } from './LiquidPrimitives';
 
 export interface CircuitFlowChip {
@@ -100,12 +100,13 @@ export function SphinxDarkroomCircuit({
   const [selectedNode, setSelectedNode] = useState<InspectNodeId>('mix2');
 
   const isReady = tunnel.status === 'ready';
-  const isBooting = tunnel.status === 'initializing';
+  const isFailed = tunnel.status === 'failed';
+  const isBooting = !isReady && !isFailed;
   const isActiveBurst = ipRunning || benchRunning;
   const activeExit = exitIp || tunnel.exitIp || (isReady ? 'EU IPR Ready' : 'Negotiating…');
   const completedFlows = flows.filter((f) => f.status === 'ok').length;
 
-  const statusColor = isReady ? '#0D9488' : isBooting ? '#D97706' : '#DC2626';
+  const statusColor = isReady ? '#0D9488' : isFailed ? '#DC2626' : '#D97706';
 
   const nodeDetails: Record<
     InspectNodeId,
@@ -496,10 +497,10 @@ export function SphinxDarkroomCircuit({
         <AnimatePresence mode="wait">
           <motion.div
             key={selectedNode}
-            initial={{ opacity: 0, y: 4 }}
+            initial={{ opacity: 0, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -3 }}
-            transition={JELLY_GENTLE}
+            exit={{ opacity: 0, y: -2 }}
+            transition={{ duration: 0.14, ease: 'easeOut' }}
             className="rounded-[18px] border border-slate-200/85 bg-white/85 p-4 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
