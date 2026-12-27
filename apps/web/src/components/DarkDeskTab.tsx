@@ -49,6 +49,7 @@ import { JELLY_GENTLE, JELLY_POP } from '../lib/jelly';
 import { solveHashcashPow } from '../lib/pow';
 import type { ActiveSigner } from '../lib/wallet';
 import { JellyButton, LiquidCard, LiquidSubcard, LiquidTabBar } from './LiquidPrimitives';
+import { CardFrostGarnish } from './HolidayOrnaments';
 import { RollingNumber } from './RollingNumber';
 import { SplitProofPlate, type SlaRecordView } from './SplitProofVaultSlip';
 
@@ -61,6 +62,7 @@ interface DarkDeskTabProps {
   authLoading: boolean;
   authError: string | null;
   catalog: CatalogSummary | null;
+  holidayMode?: boolean;
   onLaunchSandbox: () => void;
   onConnectWallet: () => void;
   diagnosticModeAccepted: boolean;
@@ -89,6 +91,7 @@ export function DarkDeskTab({
   authLoading,
   authError,
   catalog,
+  holidayMode = false,
   onLaunchSandbox,
   onConnectWallet,
   diagnosticModeAccepted,
@@ -691,8 +694,10 @@ export function DarkDeskTab({
         </div>
       </div>
 
-      {/* CARD 1: SINGLE-FOCUS TRADE & NOTARY ACTION CARD (stake.lido.fi Style) */}
-      <LiquidCard className="p-5 sm:p-6">
+      {/* CARD 1: SINGLE-FOCUS TRADE & NOTARY ACTION CARD (stake.lido.fi Style + Cute Frost Garnish) */}
+      <div className="relative">
+        <CardFrostGarnish enabled={holidayMode} />
+        <LiquidCard className="p-5 sm:p-6">
         <div className="space-y-4">
           {/* Compact Top Switches: Buy/Sell + Dark GTC/1-Hop */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -1100,6 +1105,7 @@ export function DarkDeskTab({
           </div>
         </div>
       </LiquidCard>
+      </div>
 
       {/* CARD 2: LIVE SPLIT-PROOF RECEIPT DIRECTLY BELOW (stake.lido.fi Statistics Card Rhythm) */}
       <div className="pt-1">
@@ -1113,6 +1119,7 @@ export function DarkDeskTab({
           tdxTreeSize={tdxCommit?.treeSize ?? null}
           layoutId="appDeskXrayPreset"
           badgeText={slaRecord ? slaRecord.onChainStatus : 'BSC Testnet 97'}
+          holidayMode={holidayMode}
         />
       </div>
 

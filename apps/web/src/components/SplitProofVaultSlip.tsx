@@ -43,6 +43,7 @@ export interface SplitProofPlateProps {
   initialSplitPct?: number;
   badgeText?: string;
   hintText?: string;
+  holidayMode?: boolean;
 }
 
 interface SplitProofVaultSlipProps {
@@ -194,6 +195,7 @@ export function SplitProofPlate({
   initialSplitPct = 50,
   badgeText = 'BSC Testnet 97',
   hintText = 'Drag blade to compare public hash vs. private slip',
+  holidayMode = false,
 }: SplitProofPlateProps) {
   const [splitPct, setSplitPct] = useState(initialSplitPct);
   const [isDragging, setIsDragging] = useState(false);
@@ -300,28 +302,52 @@ export function SplitProofPlate({
           className="obsidian-liquid-glass relative w-full overflow-hidden"
           style={{ minHeight: 304 }}
         >
-          {/* Subtle Engraved Filigree */}
+          {/* Subtle Engraved Filigree (Nordic 8-Point Winter Star in Holiday Mode) */}
           <svg
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 w-44 h-44 opacity-[0.08] z-0"
+            className={`pointer-events-none absolute top-0 right-0 w-44 h-44 z-0 ${
+              holidayMode ? 'opacity-[0.13]' : 'opacity-[0.08]'
+            }`}
             viewBox="0 0 200 200"
             fill="none"
           >
-            {[26, 38, 50, 62, 74, 86].map((r) => (
-              <circle key={r} cx="100" cy="100" r={r} stroke="#38BDF8" strokeWidth="0.7" strokeDasharray="3 3" />
-            ))}
-            {[0, 30, 60, 90, 120, 150].map((deg) => (
-              <ellipse
-                key={deg}
-                cx="100"
-                cy="100"
-                rx="88"
-                ry="30"
-                stroke="#E0F2FE"
-                strokeWidth="0.45"
-                transform={`rotate(${deg} 100 100)`}
-              />
-            ))}
+            {holidayMode ? (
+              <>
+                <circle cx="100" cy="100" r="64" stroke="#7DD3FC" strokeWidth="0.7" strokeDasharray="3 4" />
+                <circle cx="100" cy="100" r="36" stroke="#E0F2FE" strokeWidth="0.6" />
+                {[0, 45, 90, 135].map((deg) => (
+                  <g key={deg} transform={`rotate(${deg} 100 100)`}>
+                    <line x1="100" y1="22" x2="100" y2="178" stroke="#7DD3FC" strokeWidth="0.85" />
+                    <path d="M92 38 L100 28 L108 38" stroke="#E0F2FE" strokeWidth="0.8" fill="none" />
+                    <path d="M92 162 L100 172 L108 162" stroke="#E0F2FE" strokeWidth="0.8" fill="none" />
+                  </g>
+                ))}
+                <path
+                  d="M100 58 L108 92 L142 100 L108 108 L100 142 L92 108 L58 100 L92 92 Z"
+                  fill="rgba(125,211,252,0.18)"
+                  stroke="#E0F2FE"
+                  strokeWidth="0.85"
+                />
+              </>
+            ) : (
+              <>
+                {[26, 38, 50, 62, 74, 86].map((r) => (
+                  <circle key={r} cx="100" cy="100" r={r} stroke="#38BDF8" strokeWidth="0.7" strokeDasharray="3 3" />
+                ))}
+                {[0, 30, 60, 90, 120, 150].map((deg) => (
+                  <ellipse
+                    key={deg}
+                    cx="100"
+                    cy="100"
+                    rx="88"
+                    ry="30"
+                    stroke="#E0F2FE"
+                    strokeWidth="0.45"
+                    transform={`rotate(${deg} 100 100)`}
+                  />
+                ))}
+              </>
+            )}
           </svg>
 
           {/* BASE LAYER (RIGHT OF CRYSTAL BLADE): PRIVATE WALLET SALT PREIMAGE */}

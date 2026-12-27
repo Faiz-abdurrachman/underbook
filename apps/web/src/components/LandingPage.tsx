@@ -17,14 +17,17 @@ import {
 import { ONDO_COMPLIANCE_NOTICE, type CatalogSummary } from '@underbook/intents-core';
 import type { TunnelTelemetry } from '@underbook/privacy-transport';
 import type { Address } from 'viem';
-import { JELLY_GENTLE, jellyPillProps } from '../lib/jelly';
+import { JELLY_GENTLE } from '../lib/jelly';
 import { JellyButton, LiquidCard, LiquidSubcard } from './LiquidPrimitives';
+import { MarketingFloatingNav } from './FloatingNavbar';
 import { SplitProofPlate } from './SplitProofVaultSlip';
 
 interface LandingPageProps {
   tunnel: TunnelTelemetry;
   guardAddress: Address | '';
   catalog: CatalogSummary | null;
+  holidayMode: boolean;
+  onToggleHoliday: () => void;
   onLaunchApp: () => void;
   onOpenAudit: () => void;
 }
@@ -133,10 +136,11 @@ export function LandingPage({
   tunnel,
   guardAddress,
   catalog,
+  holidayMode,
+  onToggleHoliday,
   onLaunchApp,
   onOpenAudit,
 }: LandingPageProps) {
-  const [showBanner, setShowBanner] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const bscContractUrl = guardAddress
@@ -146,124 +150,22 @@ export function LandingPage({
     ? `https://repo.sourcify.dev/97/${guardAddress}`
     : 'https://repo.sourcify.dev/97/0x3078B4434F3cf774608EfA676E86f464Cc2A3203';
 
-  function scrollToSection(id: string) {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
   return (
     <div className="min-h-screen flex flex-col">
-      {/* TOP ANNOUNCEMENT BAR (Thin Obsidian Ribbon — Dismissible ala lido.fi) */}
-      <AnimatePresence initial={false}>
-        {showBanner && (
-          <motion.div
-            initial={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={JELLY_GENTLE}
-            className="overflow-hidden bg-[#0B1222] text-[#E2E8F0] border-b border-white/10"
-          >
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 text-[11.5px] sm:text-xs">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#0D9488] shrink-0" />
-                <span className="text-[#E2E8F0]">
-                  Live on BSC Testnet 97 · NEAR Confidential Intents + Nym 3-Hop Mixnet
-                </span>
-                <button
-                  type="button"
-                  onClick={onLaunchApp}
-                  className="text-[#7DD3FC] font-semibold hover:underline cursor-pointer whitespace-nowrap"
-                >
-                  Try 1-Click Sandbox →
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBanner(false)}
-                aria-label="Dismiss announcement"
-                className="p-1 rounded-full hover:bg-white/10 text-[#94A3B8] hover:text-white transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* KINETIC FLOATING GLACIAL DYNAMIC DOCK NAVBAR */}
+      <MarketingFloatingNav
+        holidayMode={holidayMode}
+        onToggleHoliday={onToggleHoliday}
+        onLaunchApp={onLaunchApp}
+      />
 
-      {/* PURE PROTOCOL MARKETING NAVBAR (Zero App Tabs, Zero Wallet/Nym Clutter — ala lido.fi) */}
-      <header className="sticky top-0 z-50 liquid-nav">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4 min-w-0">
-          {/* Left: Brand Logo */}
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2.5 shrink-0 cursor-pointer focus:outline-none"
-          >
-            <motion.span
-              {...jellyPillProps}
-              className="jelly-btn-primary w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-            >
-              <Shield className="w-4 h-4 text-white relative z-10" strokeWidth={2} />
-            </motion.span>
-            <span className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.03em] text-[#0F172A]">
-              Underbook
-            </span>
-          </button>
-
-          {/* Center: Clean Editorial Anchor Links (Desktop lg+) */}
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-[13.5px] font-medium text-[#475569]" aria-label="Website Navigation">
-            <button
-              type="button"
-              onClick={() => scrollToSection('why')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Why Underbook
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('how-it-works')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              How it works
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('security')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Security
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('faq')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              FAQ
-            </button>
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 hover:text-[#0F172A] transition-colors whitespace-nowrap"
-            >
-              GitHub
-              <ExternalLink className="w-3 h-3 opacity-65" />
-            </a>
-          </nav>
-
-          {/* Right: Single Sculptural Launch App CTA */}
-          <JellyButton variant="dark" onClick={onLaunchApp} className="!px-4 sm:!px-5 !py-2 sm:!py-2.5 !text-[13px]">
-            <span>Launch App</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </JellyButton>
-        </div>
-      </header>
+      {/* Top Clearance Spacer Beneath Floating Island Navbar */}
+      <div className="h-[82px] sm:h-[90px] shrink-0" aria-hidden="true" />
 
       {/* MAIN EDITORIAL SCROLL CANVAS */}
       <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* SECTION 1: MONUMENTAL LIDO-STYLE HERO */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center py-10 sm:py-16 lg:py-20">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center py-8 sm:py-14 lg:py-16">
           {/* Left: Authoritative Headline + Big KPI Strip + Launch CTA */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
@@ -362,6 +264,7 @@ export function LandingPage({
               initialSplitPct={50}
               badgeText="Interactive Preview"
               hintText="Drag the crystal blade — BscScan sees 0 bytes of your trade"
+              holidayMode={holidayMode}
             />
           </motion.div>
         </section>

@@ -1,14 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import {
-  ArrowLeft,
-  ChevronDown,
-  ExternalLink,
-  KeyRound,
-  RefreshCw,
-  Shield,
-  Wallet,
-} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import {
   ensureNymTunnel,
   getLeakGuardState,
@@ -25,8 +16,9 @@ import {
   type PrivateBalanceItem,
 } from '@underbook/intents-core';
 import { connectInjectedWallet, createSandboxSigner, type ActiveSigner } from './lib/wallet';
-import { JELLY_POP, jellyPillProps } from './lib/jelly';
-import { JellyButton, LiquidBackdrop, LiquidSubcard, LiquidTabBar } from './components/LiquidPrimitives';
+import { JellyButton, LiquidBackdrop } from './components/LiquidPrimitives';
+import { WinterSnowfall } from './components/HolidayOrnaments';
+import { AppFloatingNav } from './components/FloatingNavbar';
 import { LandingPage } from './components/LandingPage';
 import { DarkDeskTab } from './components/DarkDeskTab';
 import { NymAuditTab } from './components/NymAuditTab';
@@ -54,11 +46,6 @@ export interface ApiHealthState {
 
 type AppRoute = 'landing' | 'desk' | 'audit';
 
-const APP_TABS = [
-  { id: 'desk', label: 'Trade' },
-  { id: 'audit', label: 'Privacy Audit' },
-] as const;
-
 /** Subdomain-ready detection (e.g. app.underbook.xyz or desk.underbook.xyz boots straight into App Shell) */
 const IS_APP_SUBDOMAIN =
   typeof window !== 'undefined' && /^(app|desk|trade)[.-]/i.test(window.location.hostname);
@@ -76,8 +63,21 @@ function pathForRoute(route: AppRoute): string {
   return '/';
 }
 
+const HOLIDAY_STORAGE_KEY = 'underbook_holiday_mode_v1';
+
+function loadHolidayPreference(): boolean {
+  try {
+    const saved = window.localStorage.getItem(HOLIDAY_STORAGE_KEY);
+    if (saved === 'off') return false;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return true;
+}
+
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => resolveRouteFromPath(window.location.pathname));
+  const [holidayMode, setHolidayMode] = useState<boolean>(loadHolidayPreference);
   const [tunnel, setTunnel] = useState<TunnelTelemetry>(() => ({
     status: 'initializing',
     setupMs: null,
@@ -97,12 +97,20 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogSummary | null>(null);
 
-  const [statusPopoverOpen, setStatusPopoverOpen] = useState(false);
-  const popoverWrapRef = useRef<HTMLDivElement | null>(null);
+  const toggleHolidayMode = useCallback(() => {
+    setHolidayMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(HOLIDAY_STORAGE_KEY, next ? 'on' : 'off');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const navigate = useCallback((next: AppRoute) => {
     setRoute(next);
-    setStatusPopoverOpen(false);
     const nextPath = pathForRoute(next);
     if (window.location.pathname !== nextPath) {
       window.history.pushState({ route: next }, '', nextPath);
@@ -113,29 +121,10 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setRoute(resolveRouteFromPath(window.location.pathname));
-      setStatusPopoverOpen(false);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-
-  useEffect(() => {
-    if (!statusPopoverOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (popoverWrapRef.current && !popoverWrapRef.current.contains(e.target as Node)) {
-        setStatusPopoverOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setStatusPopoverOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [statusPopoverOpen]);
 
   useEffect(() => {
     const unsub = subscribeTunnelTelemetry(setTunnel);
@@ -235,263 +224,53 @@ export default function App() {
   const isMarketing = route === 'landing';
   const activeAppTab: 'desk' | 'audit' = route === 'audit' ? 'audit' : 'desk';
 
-  const nymDotColor =
-    tunnel.status === 'ready'
-      ? '#0D9488'
-      : tunnel.status === 'failed'
-        ? '#DC2626'
-        : '#D97706';
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen relative">
-        {/* Sunlit Glacial Pastel Refraction Orbs + Dot Grid Behind Both Worlds */}
+        {/* Sunlit Glacial Pastel Refraction Orbs + Ambient Winter Snowfall Behind Both Worlds */}
         <LiquidBackdrop />
+        <WinterSnowfall enabled={holidayMode} />
 
-        {/* WORLD 1: PURE PROTOCOL MARKETING WEBSITE (lido.fi style — 100% Dedicated Chrome) */}
-        <div className={isMarketing ? 'block' : 'hidden'}>
+        {/* WORLD 1: PURE PROTOCOL MARKETING WEBSITE (lido.fi style + Floating Dynamic Dock) */}
+        <div className={isMarketing ? 'relative z-10 block' : 'hidden'}>
           <LandingPage
             tunnel={tunnel}
             guardAddress={guardAddress}
             catalog={catalog}
+            holidayMode={holidayMode}
+            onToggleHoliday={toggleHolidayMode}
             onLaunchApp={handleEnterAppWithSandbox}
             onOpenAudit={() => navigate('audit')}
           />
         </div>
 
-        {/* WORLD 2: PURE FOCUSED WEB APP (stake.lido.fi style — 100% Dedicated App Chrome) */}
-        <div className={isMarketing ? 'hidden' : 'min-h-screen flex flex-col'}>
-          {/* Dedicated App Navbar (ONLY Trade & Privacy Audit — Zero Overview Tab) */}
-          <header className="sticky top-0 z-50 liquid-nav">
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 min-w-0">
-              {/* Left: Brand Logo (Returns to Website /) + App Nav Tabs (Desktop lg+) */}
-              <div className="flex items-center gap-4 xl:gap-5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => navigate('landing')}
-                  className="flex items-center gap-2 sm:gap-2.5 shrink-0 cursor-pointer group focus:outline-none"
-                  title="Back to Underbook website"
-                >
-                  <motion.span
-                    {...jellyPillProps}
-                    className="jelly-btn-primary w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0"
-                  >
-                    <Shield className="w-4 h-4 text-white relative z-10" strokeWidth={2} />
-                  </motion.span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[15.5px] sm:text-[17px] font-semibold tracking-[-0.03em] text-[#0F172A]">
-                      Underbook
-                    </span>
-                    <span className="hidden xl:inline-flex items-center gap-0.5 text-[11px] font-medium text-[#64748B] opacity-0 group-hover:opacity-100 transition-opacity">
-                      <ArrowLeft className="w-3 h-3" />
-                      Site
-                    </span>
-                  </div>
-                </button>
+        {/* WORLD 2: PURE FOCUSED WEB APP (stake.lido.fi style + Floating Dynamic Dock) */}
+        <div className={isMarketing ? 'hidden' : 'relative z-10 min-h-screen flex flex-col'}>
+          {!isMarketing && (
+            <AppFloatingNav
+              activeAppTab={activeAppTab}
+              tunnel={tunnel}
+              signer={signer}
+              authResult={authResult}
+              authLoading={authLoading}
+              balances={balances}
+              guardAddress={guardAddress}
+              leakBlockedCount={leakState.blockedCount}
+              holidayMode={holidayMode}
+              onToggleHoliday={toggleHolidayMode}
+              onNavigate={navigate}
+              onConnectWallet={handleConnectWallet}
+              onLaunchSandbox={handleLaunchSandbox}
+              onReauth={(s) => void handlePrivateAuth(s)}
+            />
+          )}
 
-                {/* Pure App Navigation (Trade | Privacy Audit — inline at lg+ so 768–1023px never clips) */}
-                <nav className="hidden lg:flex shrink-0" aria-label="App Workspace">
-                  <LiquidTabBar
-                    tabs={APP_TABS}
-                    activeId={activeAppTab}
-                    onChange={(tab) => navigate(tab)}
-                    layoutId="appNavBubble"
-                  />
-                </nav>
-              </div>
-
-              {/* Right: Unified Nym/Shard Status Popover + Wallet/Sandbox */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <div ref={popoverWrapRef} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setStatusPopoverOpen((v) => !v)}
-                    aria-expanded={statusPopoverOpen}
-                    aria-label="Inspect Nym mixnet and Private Shard telemetry"
-                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full jelly-btn-glass text-[11.5px] font-mono-num whitespace-nowrap cursor-pointer"
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: nymDotColor }}
-                    />
-                    <span className="font-medium text-[#0F172A]">
-                      <span className="sm:hidden">Nym</span>
-                      <span className="hidden sm:inline">
-                        {tunnel.status === 'ready'
-                          ? authResult
-                            ? 'Nym · Shard 201'
-                            : 'Nym Ready'
-                          : tunnel.status === 'failed'
-                            ? 'WSS Blocked'
-                            : 'Warming…'}
-                      </span>
-                    </span>
-                    <ChevronDown
-                      className={`w-3 h-3 text-[#64748B] transition-transform duration-200 ${statusPopoverOpen ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-
-                  {/* Floating Telemetry & Session Popover */}
-                  <AnimatePresence>
-                    {statusPopoverOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.94, y: 6 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 4 }}
-                        transition={JELLY_POP}
-                        className="liquid-glass !absolute top-full right-0 mt-2.5 w-[310px] sm:w-[340px] max-w-[calc(100vw-2rem)] p-4 !rounded-[22px] z-50 !bg-white/95"
-                      >
-                        <div className="relative z-10 space-y-3 text-xs">
-                          <LiquidSubcard className="p-3 !rounded-[16px] space-y-1 font-mono-num">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[#64748B]">Nym 3-Hop Mixnet</span>
-                              <span className="font-semibold" style={{ color: nymDotColor }}>
-                                {tunnel.status.toUpperCase()}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between text-[11px] text-[#334155]">
-                              <span>Exit IPR</span>
-                              <span>{tunnel.exitIp || 'Assigning…'}</span>
-                            </div>
-                            <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                              <span>Leak Guard</span>
-                              <span>FAIL_CLOSED ({leakState.blockedCount} blocked)</span>
-                            </div>
-                          </LiquidSubcard>
-
-                          <LiquidSubcard className="p-3 !rounded-[16px] space-y-1.5 font-mono-num">
-                            <div className="flex items-center justify-between">
-                              <span className="inline-flex items-center gap-1.5 text-[#0F172A] font-semibold font-sans">
-                                <KeyRound className="w-3.5 h-3.5 text-[#2563EB]" />
-                                Private Shard
-                              </span>
-                              {authResult ? (
-                                <span className="jelly-badge-mint px-2 py-0.5 rounded-full text-[10px] font-semibold">
-                                  HTTP 201 · {authResult.issuer || 'private-bus'}
-                                </span>
-                              ) : (
-                                <span className="text-[10.5px] text-[#64748B]">
-                                  {authLoading ? 'Signing…' : signer ? 'Pending' : 'Idle'}
-                                </span>
-                              )}
-                            </div>
-
-                            {authResult ? (
-                              <div className="space-y-0.5 text-[11px] text-[#475569]">
-                                <div className="flex justify-between">
-                                  <span>Salt</span>
-                                  <span className="text-[#0F172A]">{authResult.salt}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Balances · RTT</span>
-                                  <span>
-                                    {balances ? `${balances.length} assets` : '…'} · {authResult.latencyMs} ms
-                                  </span>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="text-[11px] font-sans text-[#64748B]">
-                                {signer
-                                  ? 'Authenticates via ERC-191 through Nym.'
-                                  : 'Start 1-Click Sandbox or connect wallet.'}
-                              </div>
-                            )}
-
-                            {signer && (
-                              <div className="pt-1">
-                                <JellyButton
-                                  variant="glass"
-                                  onClick={() => void handlePrivateAuth(signer)}
-                                  disabled={authLoading || tunnel.status !== 'ready'}
-                                  className="w-full !py-1.5 !text-[11px]"
-                                >
-                                  <RefreshCw className={`w-3 h-3 ${authLoading ? 'animate-spin' : ''}`} />
-                                  {authResult ? 'Re-authenticate via Nym' : 'Authenticate Live'}
-                                </JellyButton>
-                              </div>
-                            )}
-                          </LiquidSubcard>
-
-                          {guardAddress && (
-                            <a
-                              href={`https://testnet.bscscan.com/address/${guardAddress}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="flex items-center justify-between px-3 py-2 rounded-[14px] jelly-btn-glass font-mono-num text-[11px] text-[#1D4ED8]"
-                            >
-                              <span>
-                                BSC97 {guardAddress.slice(0, 8)}…{guardAddress.slice(-6)}
-                              </span>
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* App Session Controls */}
-                {signer ? (
-                  <div className="flex items-center gap-1.5">
-                    <span className="jelly-badge-accent px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] font-mono-num font-medium whitespace-nowrap">
-                      <span className="md:hidden">{signer.address.slice(0, 6)}…</span>
-                      <span className="hidden md:inline">
-                        {signer.mode === 'sandbox' ? 'Sandbox' : 'Wallet'} {signer.address.slice(0, 6)}…
-                        {signer.address.slice(-4)}
-                      </span>
-                    </span>
-                    {signer.mode === 'sandbox' && (
-                      <JellyButton
-                        variant="glass"
-                        onClick={() => handleLaunchSandbox(true)}
-                        className="!px-2.5 !py-1.5 !text-[11.5px]"
-                        title="Generate a fresh ephemeral judge key"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                      </JellyButton>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5">
-                    <JellyButton
-                      variant="glass"
-                      onClick={handleConnectWallet}
-                      className="hidden sm:inline-flex !px-3 !py-1.5 !text-xs"
-                    >
-                      <Wallet className="w-3.5 h-3.5" />
-                      Wallet
-                    </JellyButton>
-                    <JellyButton
-                      variant="primary"
-                      onClick={() => handleLaunchSandbox(false)}
-                      className="!px-3.5 !py-1.5 !text-xs"
-                    >
-                      Sandbox
-                    </JellyButton>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Compact App 2-Tab Switcher (<lg: mobile, tablet & split-screen laptop) */}
-            <div className="lg:hidden px-4 sm:px-6 pb-2.5">
-              <div className="max-w-[540px] mx-auto">
-                <LiquidTabBar
-                  tabs={APP_TABS}
-                  activeId={activeAppTab}
-                  onChange={(tab) => navigate(tab)}
-                  layoutId="mobileAppNavBubble"
-                  fullWidth
-                  className="w-full"
-                />
-              </div>
-            </div>
-          </header>
+          {/* Top Clearance Spacer Beneath Floating Island Navbar */}
+          <div className="h-[82px] sm:h-[88px] shrink-0" aria-hidden="true" />
 
           {/* Quarantined WSS Failure Banner */}
           {tunnel.status === 'failed' && (
-            <div className="max-w-[1060px] w-full mx-auto px-4 sm:px-8 pt-4">
+            <div className="max-w-[1060px] w-full mx-auto px-4 sm:px-8 pt-2">
               <div className="liquid-glass !rounded-[20px] px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3">
                 <div className="relative z-10 text-[#991B1B]">
                   <strong>Browser Nym WSS Blocked:</strong> {tunnel.error}. Fail-Closed Leak Guard active (
@@ -520,13 +299,13 @@ export default function App() {
           )}
 
           {walletError && (
-            <div className="max-w-[540px] w-full mx-auto px-4 sm:px-8 pt-4">
+            <div className="max-w-[540px] w-full mx-auto px-4 sm:px-8 pt-2">
               <div className="jelly-badge-rose rounded-[18px] px-4 py-2.5 text-xs">{walletError}</div>
             </div>
           )}
 
           {/* Centered App Canvas (Both Trade & Audit Stay Mounted So State Never Resets) */}
-          <main className="flex-1 w-full max-w-[1080px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
+          <main className="flex-1 w-full max-w-[1080px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-8">
             <div className={activeAppTab === 'desk' ? 'block' : 'hidden'}>
               <DarkDeskTab
                 signer={signer}
@@ -537,6 +316,7 @@ export default function App() {
                 authLoading={authLoading}
                 authError={authError}
                 catalog={catalog}
+                holidayMode={holidayMode}
                 onLaunchSandbox={() => handleLaunchSandbox(false)}
                 onConnectWallet={handleConnectWallet}
                 diagnosticModeAccepted={diagnosticModeAccepted}
@@ -553,13 +333,13 @@ export default function App() {
             </div>
           </main>
 
-          {/* Quiet 1-Line App Footer */}
-          <footer className="border-t border-white/75 bg-white/45 backdrop-blur-md py-3 text-[11.5px] text-[#64748B]">
+          {/* Quiet 1-Line App Footer (Extra bottom padding on <lg so floating mobile dock never overlaps) */}
+          <footer className="border-t border-white/75 bg-white/50 backdrop-blur-md pt-3 pb-24 lg:pb-3 text-[11.5px] text-[#64748B]">
             <div className="max-w-[1200px] mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => navigate('landing')}
-                className="hover:text-[#0F172A] transition-colors cursor-pointer"
+                className="hover:text-[#0F172A] transition-colors cursor-pointer font-medium"
               >
                 ← Underbook Website
               </button>
