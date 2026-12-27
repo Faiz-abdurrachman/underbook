@@ -67,6 +67,7 @@ export async function connectInjectedWallet(): Promise<ActiveSigner> {
   const address = getAddress(accounts[0]);
 
   // Prompt switch to BSC Testnet (0x61 = 97) if needed
+  let addedNewChain = false;
   try {
     await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x61' }] });
   } catch (err) {
@@ -86,6 +87,19 @@ export async function connectInjectedWallet(): Promise<ActiveSigner> {
           },
         ],
       });
+      addedNewChain = true;
+    }
+  }
+
+  // MetaMask v13+ (CAIP-25 multichain): adding a brand-new chain (eip155:97) after initial
+  // eth_requestAccounts does not bind the account to the new chain scope, causing 4100 on sign/tx.
+  // Refreshing the account permission while already on 0x61 binds eip155:97 cleanly.
+  if (addedNewChain) {
+    try {
+      await eth.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] });
+      await eth.request({ method: 'eth_requestAccounts' });
+    } catch {
+      // Ignore if wallet does not support wallet_revokePermissions (e.g. Rabby / older wallets)
     }
   }
 
@@ -95,26 +109,47 @@ export async function connectInjectedWallet(): Promise<ActiveSigner> {
     transport: custom(eth),
   });
 
+  const provider = eth;
+  async function withMetaMask4100Recovery<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (err) {
+      const e = err as { code?: number; cause?: { code?: number }; message?: string };
+      const code = e?.code ?? e?.cause?.code;
+      const msg = String(e?.message || '');
+      if (code === 4100 || msg.includes('not been authorized')) {
+        await provider.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }).catch(() => {});
+        await provider.request({ method: 'eth_requestAccounts' });
+        return await fn();
+      }
+      throw err;
+    }
+  }
+
   return {
     mode: 'injected',
     address,
-    signMessage: (message) => walletClient.signMessage({ account: address, message }),
+    signMessage: (message) => withMetaMask4100Recovery(() => walletClient.signMessage({ account: address, message })),
     signTypedData: (params) =>
-      walletClient.signTypedData({
-        account: address,
-        domain: params.domain,
-        types: params.types,
-        primaryType: params.primaryType,
-        message: params.message,
-      }),
+      withMetaMask4100Recovery(() =>
+        walletClient.signTypedData({
+          account: address,
+          domain: params.domain,
+          types: params.types,
+          primaryType: params.primaryType,
+          message: params.message,
+        })
+      ),
     sendDirectWrite: (params) =>
-      walletClient.writeContract({
-        account: address,
-        chain: bscTestnet,
-        address: params.address,
-        abi: params.abi as never,
-        functionName: params.functionName as never,
-        args: params.args as never,
-      }),
+      withMetaMask4100Recovery(() =>
+        walletClient.writeContract({
+          account: address,
+          chain: bscTestnet,
+          address: params.address,
+          abi: params.abi as never,
+          functionName: params.functionName as never,
+          args: params.args as never,
+        })
+      ),
   };
 }
