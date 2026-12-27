@@ -15,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import { ONDO_COMPLIANCE_NOTICE, type CatalogSummary } from '@underbook/intents-core';
-import type { TunnelTelemetry } from '@underbook/privacy-transport';
 import type { Address } from 'viem';
 import { JELLY_GENTLE } from '../lib/jelly';
 import { JellyButton, LiquidCard, LiquidSubcard } from './LiquidPrimitives';
@@ -24,7 +23,6 @@ import { SplitProofPlate } from './SplitProofVaultSlip';
 
 interface LandingPageProps {
   isActive: boolean;
-  tunnel: TunnelTelemetry;
   guardAddress: Address | '';
   catalog: CatalogSummary | null;
   holidayMode: boolean;
@@ -38,21 +36,21 @@ const GITHUB_REPO_URL = 'https://github.com/Faiz-abdurrachman/underbook';
 const PROBLEMS = [
   {
     icon: EyeOff,
-    tag: 'BSC Public Ledger',
+    tag: 'BSC Ledger',
     title: 'Copy-bots scrape resting orders',
-    body: 'Public DEX limit books expose wallet inventory, entry prices, and timing seconds after block inclusion.',
+    body: 'Public DEX limit books expose wallet inventory and entry prices seconds after inclusion.',
   },
   {
     icon: ClockAlert,
-    tag: 'Dec 2026 · t/42926 & t/42994',
+    tag: 't/42926 & t/42994',
     title: 'Stalled payouts leave zero receipts',
-    body: '$25.8K and $998 filled dark orders stalled up to 9 days with no immutable on-chain SLA proof.',
+    body: '$25.8K and $998 filled dark orders stalled up to 9 days with zero on-chain proof.',
   },
   {
     icon: Radio,
-    tag: 'NEAR tee.md · Line 51',
+    tag: 'NEAR tee.md L51',
     title: 'Direct API calls reveal your IP',
-    body: 'Clearnet requests bind residential IP addresses and request timing directly to Private Shard sessions.',
+    body: 'Clearnet API calls tie your IP address and timing directly to Private Shard sessions.',
   },
 ] as const;
 
@@ -94,48 +92,47 @@ const STEPS = [
     num: '01',
     icon: Lock,
     title: 'Hide the order',
-    body: 'Sign an ERC-191 ownership intent and stage dark BNB/USDT limit orders on NEAR Private Shards.',
+    body: 'Sign an ERC-191 intent and stage dark BNB/USDT limits on NEAR Private Shards.',
   },
   {
     num: '02',
     icon: Waypoints,
     title: 'Mask the network',
-    body: 'Route Private Shard auth, quotes, TDX checkpoints, and BSC RPC reads through 3-hop Nym Sphinx.',
+    body: 'Route auth, quotes, TDX checkpoints, and BSC RPC through 3-hop Nym Sphinx.',
   },
   {
     num: '03',
     icon: ShieldCheck,
     title: 'Anchor the deadline',
-    body: 'Lock a salted bytes32 SLA hash on BSC Testnet so stalled payouts produce cryptographic dispute proof.',
+    body: 'Lock a salted bytes32 SLA hash on BSC Testnet for verifiable dispute proof.',
   },
 ] as const;
 
 const FAQS = [
   {
-    q: 'Do I need MetaMask or testnet BNB to test Underbook?',
-    a: 'No. Clicking Launch App starts 1-Click Judge Sandbox with an ephemeral in-browser secp256k1 key, live ERC-191 auth over Nym, and gasless Hashcash-gated EIP-712 anchoring on BSC Testnet 97. Direct EIP-1193 browser wallets are also supported with zero Wagmi or WalletConnect telemetry.',
+    q: 'Do I need MetaMask or testnet BNB?',
+    a: 'No. Launch Sandbox generates an in-browser secp256k1 key, authenticates over Nym, and anchors gasless EIP-712 proofs on BSC Testnet 97. Direct EIP-1193 wallets are also supported.',
   },
   {
-    q: 'What does BscScan see when I anchor an order SLA?',
-    a: 'Only a blinded bytes32 keccak256 commitment, an Intel TDX witness root, and your immutable SLA deadline timestamp. Zero token addresses, zero trade side, zero size, and zero limit price are written on-chain.',
+    q: 'What does BscScan see on-chain?',
+    a: 'Only a blinded bytes32 keccak256 commitment, an Intel TDX witness root, and your SLA deadline. Zero token addresses, side, size, or limit price are written on-chain.',
   },
   {
-    q: 'How is Underbook different from AOTrust or a standard swap mixer?',
-    a: 'AOTrust generates receipts for completed payments. Underbook focuses on resting POST /v0/orders dark limit orders and notarizes deadlines for unpaid or stalled payout breaches (like the Dec 2026 gov.near.org/t/42926 and t/42994 incidents), while closing NEAR tee.md L51 IP tracking with Nym.',
+    q: 'How is this different from AOTrust or a swap mixer?',
+    a: 'AOTrust proves completed payments. Underbook hides resting POST /v0/orders limit orders, notarizes unpaid payout breaches (Dec 2026 t/42926 & t/42994), and masks IP traffic via Nym.',
   },
   {
-    q: 'What happens if my browser cache is cleared during a multi-day payout stall?',
-    a: 'Underbook derives your commitment salt deterministically via personal_sign("Underbook-SLA-Salt-v1:97:<orderRef>"). Reconnecting the same wallet re-derives the exact preimage so verifyPreimage() still passes after any cache wipe.',
+    q: 'What if I clear my browser cache before a payout stalls?',
+    a: 'Commitment salts derive deterministically via personal_sign("Underbook-SLA-Salt-v1:97:<orderRef>"). Reconnecting the same wallet recovers the exact preimage.',
   },
   {
-    q: 'Does Underbook trade Ondo BSC tokenised equities live?',
-    a: `Default live execution is restricted to permissionless BNB / USDT. Ondo BSC equities (29 assets indexed from 1Click) are displayed strictly as read-only catalog telemetry. ${ONDO_COMPLIANCE_NOTICE}`,
+    q: 'Are Ondo BSC equities traded live?',
+    a: `Live execution is restricted to permissionless BNB / USDT. Ondo BSC equities (29 assets) are read-only catalog telemetry. ${ONDO_COMPLIANCE_NOTICE}`,
   },
 ] as const;
 
 export function LandingPage({
   isActive,
-  tunnel,
   guardAddress,
   catalog,
   holidayMode,
@@ -143,7 +140,7 @@ export function LandingPage({
   onLaunchApp,
   onOpenAudit,
 }: LandingPageProps) {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const bscContractUrl = guardAddress
     ? `https://testnet.bscscan.com/address/${guardAddress}`
@@ -181,18 +178,17 @@ export function LandingPage({
               Private BNB limit orders, notarized.
             </h1>
 
-            <p className="text-[15.5px] sm:text-[17px] leading-relaxed text-[#475569] max-w-[490px]">
-              Stage resting BNB/USDT orders on NEAR Private Shards, mask every call through 3-hop Nym Sphinx, and anchor
-              immutable payout deadlines on BSC.
+            <p className="text-[15.5px] sm:text-[17px] leading-relaxed text-[#475569] max-w-[470px]">
+              Hide resting BNB/USDT orders on NEAR Private Shards, mask traffic via Nym, and lock payout deadlines on BSC.
             </p>
 
-            {/* Lido-Inspired Clean Metric Row */}
+            {/* Clean Metric Row */}
             <div className="flex flex-wrap items-center gap-6 sm:gap-8 pt-1">
               <div>
                 <div className="font-mono-num text-[24px] sm:text-[28px] font-semibold tracking-tight text-[#0F172A]">
                   0 B
                 </div>
-                <div className="text-[12px] text-[#64748B]">On-chain order leak</div>
+                <div className="text-[12px] text-[#64748B]">On-chain leak</div>
               </div>
 
               <div className="h-9 w-[1px] bg-slate-300/80" aria-hidden="true" />
@@ -201,7 +197,7 @@ export function LandingPage({
                 <div className="font-mono-num text-[24px] sm:text-[28px] font-semibold tracking-tight text-[#0F172A]">
                   3-Hop
                 </div>
-                <div className="text-[12px] text-[#64748B]">Nym Sphinx mixnet</div>
+                <div className="text-[12px] text-[#64748B]">Nym Sphinx</div>
               </div>
 
               <div className="h-9 w-[1px] bg-slate-300/80" aria-hidden="true" />
@@ -210,14 +206,14 @@ export function LandingPage({
                 <div className="font-mono-num text-[24px] sm:text-[28px] font-semibold tracking-tight text-[#0B746A]">
                   11/11
                 </div>
-                <div className="text-[12px] text-[#64748B]">Foundry tests passed</div>
+                <div className="text-[12px] text-[#64748B]">Foundry tests</div>
               </div>
             </div>
 
             {/* Primary Conversion Row */}
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <JellyButton variant="primary" onClick={onLaunchApp} className="!px-6 !py-3.5 !text-[14px]">
-                <span>Launch Desk · 1-Click Sandbox</span>
+                <span>Launch Sandbox</span>
                 <ArrowRight className="w-4 h-4" />
               </JellyButton>
 
@@ -225,30 +221,6 @@ export function LandingPage({
                 <ShieldCheck className="w-4 h-4 text-[#0D9488]" />
                 <span>Privacy Audit</span>
               </JellyButton>
-            </div>
-
-            {/* Ultra-Quiet Background Pre-Warm Status Line */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5 font-mono-num">
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{
-                    backgroundColor:
-                      tunnel.status === 'ready'
-                        ? '#0D9488'
-                        : tunnel.status === 'failed'
-                          ? '#DC2626'
-                          : '#D97706',
-                  }}
-                />
-                {tunnel.status === 'ready'
-                  ? `Nym pre-warmed (${tunnel.exitIp || 'ready'})`
-                  : tunnel.status === 'failed'
-                    ? 'Fail-Closed guard active'
-                    : 'Pre-warming Nym for instant app launch'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>No MetaMask required</span>
             </div>
           </motion.div>
 
@@ -266,8 +238,7 @@ export function LandingPage({
               slaWindowSec={30}
               layoutId="marketingHeroXray"
               initialSplitPct={50}
-              badgeText="Interactive Preview"
-              hintText="Drag the crystal blade — BscScan sees 0 bytes of your trade"
+              badgeText="Live Preview"
               holidayMode={holidayMode}
             />
           </motion.div>
@@ -275,17 +246,9 @@ export function LandingPage({
 
         {/* SECTION 2: WHY UNDERBOOK + 3-COLUMN COMPARISON MATRIX */}
         <section id="why" className="scroll-mt-24 py-12 sm:py-16 space-y-8">
-          <div className="max-w-2xl space-y-2">
-            <div className="font-mono-num text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#2563EB]">
-              Why Underbook
-            </div>
-            <h2 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
-              Privacy without accountability breaks when payouts stall.
-            </h2>
-            <p className="text-[14.5px] leading-relaxed text-[#475569]">
-              750ms BSC blocks cut mempool sandwiches by 95%, leaving three harder leaks for active limit-order desks.
-            </p>
-          </div>
+          <h2 className="max-w-2xl text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
+            Privacy without accountability breaks when payouts stall.
+          </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {PROBLEMS.map((item) => {
@@ -349,7 +312,7 @@ export function LandingPage({
                   <tr className="border-b border-white/80 text-[#64748B]">
                     <th className="py-3 pr-4 font-medium">Protection Layer</th>
                     <th className="py-3 px-3 md:px-4 font-medium text-center whitespace-nowrap">Public DEX</th>
-                    <th className="py-3 px-3 md:px-4 font-medium text-center whitespace-nowrap">Raw NEAR Shard</th>
+                    <th className="py-3 px-3 md:px-4 font-medium text-center whitespace-nowrap">Raw NEAR</th>
                     <th className="py-3 pl-3 md:pl-4 font-semibold text-center text-[#1D4ED8] whitespace-nowrap">Underbook</th>
                   </tr>
                 </thead>
@@ -386,16 +349,11 @@ export function LandingPage({
 
         {/* SECTION 3: HOW IT WORKS (3-STEP FLOW) */}
         <section id="how-it-works" className="scroll-mt-24 py-12 sm:py-16 space-y-7">
-          <div className="max-w-xl space-y-2">
-            <div className="font-mono-num text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#0D9488]">
-              How it works
-            </div>
-            <h2 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
-              Three steps from hidden order to verifiable receipt.
-            </h2>
-          </div>
+          <h2 className="max-w-xl text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
+            Three steps from hidden order to verifiable receipt.
+          </h2>
 
-          <LiquidCard className="p-6 sm:p-8 space-y-6">
+          <LiquidCard className="p-6 sm:p-7">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {STEPS.map((step) => {
                 const Icon = step.icon;
@@ -403,7 +361,7 @@ export function LandingPage({
                   <LiquidSubcard key={step.num} className="p-5 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="jelly-badge-accent px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-semibold">
-                        Step {step.num}
+                        {step.num}
                       </span>
                       <Icon className="w-4.5 h-4.5 text-[#0D9488]" />
                     </div>
@@ -413,35 +371,19 @@ export function LandingPage({
                 );
               })}
             </div>
-
-            {/* Clean Architectural Pipeline Strip */}
-            <div className="liquid-subcard px-4 py-3 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center sm:justify-between gap-1.5 sm:gap-2 font-mono-num text-[11.5px] text-[#334155]">
-              <span>Browser Web Worker (smolmix-wasm)</span>
-              <span className="text-[#2563EB] hidden sm:inline">→</span>
-              <span>3-Hop Nym Sphinx IPR</span>
-              <span className="text-[#2563EB] hidden sm:inline">→</span>
-              <span>NEAR Private Shard + Intel TDX</span>
-              <span className="text-[#2563EB] hidden sm:inline">→</span>
-              <span className="font-semibold text-[#0B746A]">BSC97 UnderbookGuard.sol</span>
-            </div>
           </LiquidCard>
         </section>
 
         {/* SECTION 4: SECURITY & VERIFIED ON-CHAIN PROOF */}
         <section id="security" className="scroll-mt-24 py-12 sm:py-16 space-y-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-xl space-y-2">
-              <div className="font-mono-num text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#2563EB]">
-                Verified Security
-              </div>
-              <h2 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
-                Auditable on-chain and at the network layer.
-              </h2>
-            </div>
+            <h2 className="max-w-xl text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
+              Auditable on-chain and at the network layer.
+            </h2>
 
             <JellyButton variant="glass" onClick={onOpenAudit} className="!px-4 !py-2.5 !text-xs">
               <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488]" />
-              Run Live Browser Privacy Audit
+              Run Privacy Audit
             </JellyButton>
           </div>
 
@@ -460,16 +402,16 @@ export function LandingPage({
               <div className="mt-1.5 text-[11.5px] font-sans text-[#475569]">
                 Chain 97 ·{' '}
                 <a href={sourcifyUrl} target="_blank" rel="noreferrer" className="underline hover:text-[#0F172A]">
-                  Sourcify exact_match
+                  Sourcify
                 </a>
               </div>
             </LiquidCard>
 
             <LiquidCard hoverLift className="p-5">
-              <div className="text-[11px] text-[#64748B]">Smart Contract Suite</div>
+              <div className="text-[11px] text-[#64748B]">Contract Suite</div>
               <div className="mt-2 text-[15px] font-semibold text-[#0B746A]">11 / 11 Foundry Pass</div>
               <div className="mt-1.5 text-[11.5px] font-sans text-[#475569]">
-                256-run fuzz · anti-front-run keys
+                256-run fuzz · anti-front-run
               </div>
             </LiquidCard>
 
@@ -477,32 +419,27 @@ export function LandingPage({
               <div className="text-[11px] text-[#64748B]">Browser Leak Guard</div>
               <div className="mt-2 text-[15px] font-semibold text-[#0F172A]">0 Clearnet Leaks</div>
               <div className="mt-1.5 text-[11.5px] font-sans text-[#475569]">
-                FAIL_CLOSED + 6 CSP-omitted hosts
+                FAIL_CLOSED · 6 CSP hosts
               </div>
             </LiquidCard>
 
             <LiquidCard hoverLift className="p-5">
-              <div className="text-[11px] text-[#64748B]">1Click Live Telemetry</div>
+              <div className="text-[11px] text-[#64748B]">1Click Catalog</div>
               <div className="mt-2 text-[15px] font-semibold text-[#0F172A]">
                 {catalog ? `${catalog.totalTokens} Assets · ${catalog.ondoBscCount} Ondo` : '266 Assets · 29 Ondo'}
               </div>
               <div className="mt-1.5 text-[11.5px] font-sans text-[#475569]">
-                BNB/USDT live · Arbitrum USDG v2
+                BNB/USDT live · Arbitrum v2
               </div>
             </LiquidCard>
           </div>
         </section>
 
-        {/* SECTION 5: FAQ ACCORDION (Answers Judge & Trader Questions Outside the App) */}
+        {/* SECTION 5: FAQ ACCORDION */}
         <section id="faq" className="scroll-mt-24 py-12 sm:py-16 space-y-6">
-          <div className="max-w-xl space-y-2">
-            <div className="font-mono-num text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#2563EB]">
-              FAQ
-            </div>
-            <h2 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
-              Common questions
-            </h2>
-          </div>
+          <h2 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
+            Common questions
+          </h2>
 
           <LiquidCard className="divide-y divide-white/75 overflow-hidden">
             {FAQS.map((item, idx) => {
@@ -545,20 +482,17 @@ export function LandingPage({
         <section className="py-10 sm:py-14">
           <div className="obsidian-liquid-glass p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="relative z-10 space-y-2 max-w-xl">
-              <div className="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#7DD3FC]">
-                Ready in 60 seconds
-              </div>
               <h2 className="text-[26px] sm:text-[32px] font-semibold tracking-[-0.03em] leading-[1.12] text-white">
-                Test a dark BNB/USDT order live on BSC Testnet.
+                Test live on BSC Testnet.
               </h2>
               <p className="text-[14px] text-[#CBD5E1]">
-                Zero MetaMask setup. Zero mainnet funds. Real Nym Sphinx egress and real UnderbookGuard.sol proofs.
+                No MetaMask. No mainnet funds. Real Nym egress and on-chain SLA proofs.
               </p>
             </div>
 
             <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
               <JellyButton variant="primary" onClick={onLaunchApp} className="!px-6 !py-3.5 !text-[14px]">
-                <span>Launch 1-Click Sandbox</span>
+                <span>Launch Sandbox</span>
                 <ArrowRight className="w-4 h-4" />
               </JellyButton>
               <button
@@ -566,15 +500,15 @@ export function LandingPage({
                 onClick={onOpenAudit}
                 className="px-5 py-3.5 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
               >
-                Open Privacy Audit
+                Privacy Audit
               </button>
             </div>
           </div>
         </section>
       </main>
 
-      {/* SECTION 7: PROPER 4-COLUMN PROTOCOL FOOTER (ala lido.fi) */}
-      <footer className="border-t border-white/80 bg-white/55 backdrop-blur-md mt-8">
+      {/* SECTION 7: PROTOCOL FOOTER */}
+      <footer className="border-t border-white/80 bg-white/75 mt-8">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-10 space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 text-xs">
             <div className="lg:col-span-5 space-y-3">
@@ -585,8 +519,7 @@ export function LandingPage({
                 <span className="text-[16px] font-semibold tracking-[-0.03em] text-[#0F172A]">Underbook</span>
               </div>
               <p className="text-[13px] leading-relaxed text-[#475569] max-w-sm">
-                Confidential BNB/USDT limit-order desk powered by NEAR Confidential Intents, 3-hop Nym Sphinx mixnet,
-                and a blinded BSC Testnet SLA notary.
+                Dark limit desk &amp; SLA notary on BNB Chain.
               </p>
             </div>
 
@@ -611,7 +544,7 @@ export function LandingPage({
               <ul className="space-y-2 text-[#475569]">
                 <li>
                   <a href={bscContractUrl} target="_blank" rel="noreferrer" className="hover:text-[#0F172A] inline-flex items-center gap-1">
-                    BscScan Testnet Contract
+                    BscScan Testnet
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </li>
@@ -623,7 +556,7 @@ export function LandingPage({
                 </li>
                 <li>
                   <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" className="hover:text-[#0F172A] inline-flex items-center gap-1">
-                    GitHub Source Code
+                    GitHub
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </li>

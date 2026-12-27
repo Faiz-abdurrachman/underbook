@@ -24,7 +24,6 @@ import {
 import {
   CURATED_PAIRS,
   GUARD_EIP712_TYPES,
-  ONDO_COMPLIANCE_NOTICE,
   ORDER_STATUS_LABELS,
   UNDERBOOK_GUARD_ABI,
   buildGuardEip712Domain,
@@ -87,10 +86,7 @@ export function DarkDeskTab({
   tunnel,
   apiHealth,
   guardAddress,
-  authResult,
-  authLoading,
   authError,
-  catalog,
   holidayMode = false,
   onLaunchSandbox,
   onConnectWallet,
@@ -659,17 +655,14 @@ export function DarkDeskTab({
 
   return (
     <div className="max-w-[540px] mx-auto space-y-6 pb-4">
-      {/* CENTERED CALM HEADER (Exact stake.lido.fi Rhythm) */}
-      <div className="text-center space-y-2 pt-1">
+      {/* CENTERED CALM HEADER (Exact stake.lido.fi Rhythm — Zero Explanatory Fluff) */}
+      <div className="text-center space-y-2.5 pt-1">
         <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] text-[#0F172A]">
           Dark Limit Desk
         </h1>
-        <p className="text-[13.5px] text-[#475569]">
-          Stage private BNB/USDT orders and notarize your {slaWindowSec}s payout SLA
-        </p>
 
         {/* Subtle 4-Step Linear Progress Indicator */}
-        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[11px] font-mono-num">
+        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-mono-num">
           {FLOW_STEPS.map((label, idx) => {
             const done = idx < currentStepIdx || (idx === 3 && isBreached);
             const active = idx === currentStepIdx && !isBreached;
@@ -800,7 +793,7 @@ export function DarkDeskTab({
                   onClick={onConnectWallet}
                   className="w-full py-1 text-[12px] font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer"
                 >
-                  Or connect browser wallet (EIP-1193)
+                  Connect wallet
                 </button>
               </>
             ) : !quoteResult || !tdxCommit ? (
@@ -868,29 +861,18 @@ export function DarkDeskTab({
                 </JellyButton>
               </motion.div>
             )}
-
-            {/* Quiet sync line only while Private Shard authenticates */}
-            {signer && !authResult && (
-              <div className="text-center font-mono-num text-[11px] text-[#64748B]">
-                {authLoading
-                  ? 'Authenticating Private Shard via Nym…'
-                  : tunnel.status !== 'ready'
-                    ? 'Warming 3-hop Nym tunnel…'
-                    : 'Ready for Private Shard session'}
-              </div>
-            )}
           </div>
 
           {activeError && (
             <div className="jelly-badge-rose rounded-[16px] px-3.5 py-2 text-xs break-words">{activeError}</div>
           )}
 
-          {/* CLEAN LIDO-STYLE SUMMARY ROWS BELOW BUTTON */}
+          {/* CLEAN 3-ROW SUMMARY BELOW BUTTON */}
           <div className="pt-3 border-t border-white/80 space-y-2.5 text-[12.5px]">
             {/* Row 1: Privacy Score (Clickable Progressive Disclosure) */}
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#64748B]">Privacy score</span>
+                <span className="text-[#64748B]">Privacy</span>
                 <button
                   type="button"
                   onClick={() => setShowCorrelationFactors((v) => !v)}
@@ -949,7 +931,7 @@ export function DarkDeskTab({
             {/* Row 2: Quote & TEE Witness (Clickable Drawer with Raw Proofs + Stage Live Order) */}
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#64748B]">Quote &amp; TEE witness</span>
+                <span className="text-[#64748B]">Quote &amp; TEE</span>
                 {quoteResult && tdxCommit ? (
                   <button
                     type="button"
@@ -964,7 +946,7 @@ export function DarkDeskTab({
                     />
                   </button>
                 ) : (
-                  <span className="font-mono-num text-[#64748B]">Pending quote</span>
+                  <span className="font-mono-num text-[#64748B]">Pending</span>
                 )}
               </div>
 
@@ -1040,15 +1022,9 @@ export function DarkDeskTab({
               </AnimatePresence>
             </div>
 
-            {/* Row 3: On-Chain Exposure */}
+            {/* Row 3: SLA Notary Contract & Live Tx Links */}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#64748B]">On-chain exposure</span>
-              <span className="font-mono-num font-medium text-[#0F172A]">0 bytes (Blinded Keccak256)</span>
-            </div>
-
-            {/* Row 4: SLA Notary Contract & Live Tx Links */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#64748B]">SLA notary</span>
+              <span className="text-[#64748B]">Notary</span>
               {!slaRecord ? (
                 <a
                   href={`https://testnet.bscscan.com/address/${effectiveGuardAddr}`}
@@ -1107,7 +1083,7 @@ export function DarkDeskTab({
       </LiquidCard>
       </div>
 
-      {/* CARD 2: LIVE SPLIT-PROOF RECEIPT DIRECTLY BELOW (stake.lido.fi Statistics Card Rhythm) */}
+      {/* CARD 2: LIVE SPLIT-PROOF RECEIPT DIRECTLY BELOW */}
       <div className="pt-1">
         <SplitProofPlate
           side={side}
@@ -1121,16 +1097,6 @@ export function DarkDeskTab({
           badgeText={slaRecord ? slaRecord.onChainStatus : 'BSC Testnet 97'}
           holidayMode={holidayMode}
         />
-      </div>
-
-      {/* QUIET CENTERED CATALOG & VERBATIM COMPLIANCE FOOTNOTE */}
-      <div className="text-center space-y-1 px-2 text-[11px] leading-relaxed text-[#64748B]">
-        <div className="font-mono-num">
-          {catalog
-            ? `${catalog.totalTokens} 1Click assets · ${catalog.bscCount} BSC · ${catalog.ondoBscCount} Ondo BSC · ${catalog.robinhoodCount} USDG v2`
-            : 'Indexing 1Click catalog via Nym…'}
-        </div>
-        <div className="text-[10.5px] text-[#64748B]/85">{ONDO_COMPLIANCE_NOTICE}</div>
       </div>
     </div>
   );

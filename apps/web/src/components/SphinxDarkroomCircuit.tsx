@@ -126,39 +126,39 @@ export function SphinxDarkroomCircuit({
     page: {
       tag: 'Clearnet isolated',
       tagClass: 'bg-slate-100 text-[#475569] border-slate-200',
-      title: 'Browser page context (window.fetch)',
+      title: 'Browser page context',
       summary:
-        'Application UI never talks directly to NEAR, BSC RPC, or Intel TDX. Any accidental clearnet fetch is intercepted before a TCP or TLS handshake leaves the browser.',
+        'Accidental direct fetch() calls to NEAR, BSC RPC, or TDX are blocked before any packet leaves the browser.',
       metrics: [
-        { label: 'Client IP exposure', value: directIpRedacted || 'Masked (0 leaks)' },
-        { label: 'Direct app calls', value: '0 permitted' },
-        { label: 'Wallet telemetry', value: 'Zero Wagmi / WC' },
+        { label: 'Client IP', value: directIpRedacted || 'Masked' },
+        { label: 'Direct calls', value: '0 permitted' },
+        { label: 'Telemetry', value: 'Zero Wagmi / WC' },
       ],
     },
     guard: {
-      tag: '2-layer fail-closed',
+      tag: 'Fail-closed',
       tagClass: 'bg-rose-50 text-[#B91C1C] border-rose-200',
-      title: 'Fail-closed leak guard + strict HTTP CSP',
+      title: 'Fail-closed leak guard + HTTP CSP',
       summary:
-        'Runtime JS fetch guard throws synchronously and Vercel HTTP Content-Security-Policy connect-src omits all 6 routed privacy hosts at the browser engine layer.',
+        'Runtime JS guard throws synchronously while Vercel HTTP CSP connect-src omits all 6 routed privacy hosts.',
       metrics: [
-        { label: 'Guard mode', value: 'FAIL_CLOSED' },
-        { label: 'CSP-omitted hosts', value: '6 privacy hosts' },
-        { label: 'Blocked probes', value: `${blockedCount} blocked (0 B)` },
+        { label: 'Mode', value: 'FAIL_CLOSED' },
+        { label: 'CSP hosts', value: '6 omitted' },
+        { label: 'Blocked', value: `${blockedCount} (0 B)` },
       ],
     },
     worker: {
-      tag: 'Sphinx wrapper',
+      tag: 'Sphinx wrap',
       tagClass: 'bg-blue-50 text-[#1D4ED8] border-blue-200',
       title: 'Web Worker · smolmix-wasm',
       summary:
-        'Encapsulates every outbound HTTP request into fixed-size 2,413-byte Sphinx packets wrapped in 3 nested cryptographic layers before handing frames to the Entry Gateway.',
+        'Wraps every outbound request into fixed 2,413-byte Sphinx packets with 3 nested encryption layers.',
       metrics: [
-        { label: 'Execution', value: 'Isolated Web Worker' },
-        { label: 'Packet padding', value: '2,413 B constant' },
+        { label: 'Runtime', value: 'Web Worker' },
+        { label: 'Packet size', value: '2,413 B fixed' },
         {
-          label: 'Tunnel setup',
-          value: tunnel.setupMs ? `${tunnel.setupMs} ms` : isReady ? 'Warmed' : 'Booting…',
+          label: 'Setup',
+          value: tunnel.setupMs ? `${tunnel.setupMs} ms` : isReady ? 'Warmed' : 'Warming…',
         },
       ],
     },
@@ -167,70 +167,70 @@ export function SphinxDarkroomCircuit({
       tagClass: 'bg-blue-50 text-[#1D4ED8] border-blue-200',
       title: 'Nym Entry Gateway',
       summary:
-        'Accepts 3-layer encrypted Sphinx packets over TLS WebSocket. Sees client IP for socket delivery but cannot read destination host, payload, or downstream hops.',
+        'Receives 3-layer encrypted Sphinx frames over TLS WebSocket without seeing target hosts or payloads.',
       metrics: [
         { label: 'Transport', value: 'WSS TLS 1.3' },
-        { label: 'Visible payload', value: '0 B (3x encrypted)' },
-        { label: 'Peer knowledge', value: 'Client → Mix 1 only' },
+        { label: 'Visible data', value: '0 B encrypted' },
+        { label: 'Next hop', value: 'Mix 1 only' },
       ],
     },
     mix1: {
       tag: 'Layer 3 → 2',
       tagClass: 'bg-teal-50 text-[#0B746A] border-teal-200',
-      title: 'Mix Node 1 · Outer onion peel & jitter',
+      title: 'Mix Node 1 · Outer peel & jitter',
       summary:
-        'Peels the outermost Sphinx encryption layer, applies an independent Poisson timing delay to break packet-timing correlation, and forwards indistinguishable packets to Mix 2.',
+        'Peels the outer Sphinx layer and adds a Poisson delay to defeat packet-timing correlation.',
       metrics: [
-        { label: 'Shells remaining', value: '3 → 2 layers' },
-        { label: 'Timing defense', value: 'Poisson mix delay' },
-        { label: 'Peer knowledge', value: 'Entry GW → Mix 2 only' },
+        { label: 'Shells left', value: '3 → 2 layers' },
+        { label: 'Timing', value: 'Poisson delay' },
+        { label: 'Peer view', value: 'Entry → Mix 2' },
       ],
     },
     mix2: {
       tag: 'Layer 2 → 1',
       tagClass: 'bg-teal-50 text-[#0B746A] border-teal-200',
-      title: 'Mix Node 2 · Middle onion unlinking',
+      title: 'Mix Node 2 · Middle unlinking',
       summary:
-        'Peels the second cryptographic layer and re-shuffles packet order across concurrent mixnet cover traffic. Holds zero knowledge of either sender IP or final destination.',
+        'Peels layer 2 and shuffles packets across cover traffic with zero knowledge of sender IP or target.',
       metrics: [
-        { label: 'Shells remaining', value: '2 → 1 layer' },
-        { label: 'Linkability', value: 'Unlinkable shuffle' },
-        { label: 'Peer knowledge', value: 'Mix 1 → Mix 3 only' },
+        { label: 'Shells left', value: '2 → 1 layer' },
+        { label: 'Mixing', value: 'Unlinkable shuffle' },
+        { label: 'Peer view', value: 'Mix 1 → Mix 3' },
       ],
     },
     mix3: {
       tag: 'Layer 1 → 0',
       tagClass: 'bg-teal-50 text-[#0B746A] border-teal-200',
-      title: 'Mix Node 3 · Final hop to Exit IPR',
+      title: 'Mix Node 3 · Exit handoff',
       summary:
-        'Peels the third and final Sphinx layer and delivers the encapsulated request stream to the European Nym IP Packet Router (IPR) exit gateway.',
+        'Peels the final Sphinx layer and hands the clean stream to the European Nym Exit IPR.',
       metrics: [
-        { label: 'Shells remaining', value: '1 → 0 (IPR handoff)' },
-        { label: 'Origin IP', value: 'Cryptographically erased' },
-        { label: 'Peer knowledge', value: 'Mix 2 → IPR Exit only' },
+        { label: 'Shells left', value: '1 → 0 (IPR)' },
+        { label: 'Origin IP', value: 'Erased' },
+        { label: 'Peer view', value: 'Mix 2 → Exit IPR' },
       ],
     },
     exit: {
-      tag: 'Egress masking',
+      tag: 'Egress IP',
       tagClass: 'bg-teal-50 text-[#0B746A] border-teal-200',
-      title: `Nym IPR Exit Gateway (${activeExit})`,
+      title: `Nym IPR Exit (${activeExit})`,
       summary:
-        'Opens fresh HTTPS connections to BSC Testnet, NEAR RPC, Intel TDX, and 1Click API from the European IPR exit — closing NEAR tee.md line 51 (front-1 IP/timing leak).',
+        'Opens fresh HTTPS connections to BSC, NEAR, and TDX from the EU IPR — closing NEAR tee.md L51.',
       metrics: [
-        { label: 'Live exit IP', value: activeExit },
-        { label: 'NEAR front-1 sees', value: activeExit },
-        { label: 'Cloudflare WAF', value: '0 blocks across EU exits' },
+        { label: 'Exit IP', value: activeExit },
+        { label: 'front-1 sees', value: activeExit },
+        { label: 'WAF blocks', value: '0 across EU exits' },
       ],
     },
     endpoints: {
-      tag: `${completedFlows}/4 verified`,
+      tag: `${completedFlows}/4 live`,
       tagClass: 'bg-teal-50 text-[#0B746A] border-teal-200',
-      title: 'Verified upstream destinations',
+      title: 'Verified upstreams',
       summary:
-        'Every upstream service sees only the Nym IPR exit IP while returning cryptographically verifiable state (BSC block header, NEAR salt, Intel TDX witness root, 1Click catalog).',
+        'Upstreams see only the Nym IPR IP while returning cryptographically verifiable chain & TEE proofs.',
       metrics: flows.slice(0, 3).map((f) => ({
         label: f.shortLabel,
-        value: f.mixMs != null ? `${f.mixMs} ms · ${f.output || 'OK'}` : 'Ready to probe',
+        value: f.mixMs != null ? `${f.mixMs} ms · ${f.output || 'OK'}` : 'Ready',
       })),
     },
   };
@@ -250,18 +250,18 @@ export function SphinxDarkroomCircuit({
           <div className="space-y-0.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] text-[#0F172A]">
-                Network routing topology
+                Network routing
               </h2>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 font-mono-num text-[11px] font-medium text-[#334155]">
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"
                   style={{ backgroundColor: statusColor }}
                 />
-                {isReady ? `Exit ${activeExit}` : isBooting ? 'Warming tunnel…' : 'Tunnel blocked'}
+                {isReady ? `Exit ${activeExit}` : isBooting ? 'Warming…' : 'Blocked'}
               </span>
             </div>
             <p className="font-mono-num text-[11.5px] text-[#64748B]">
-              @nymproject/mix-fetch@3.1.2 · 2,413 B Sphinx packets · Click any node to inspect
+              mix-fetch@3.1.2 · 2,413 B Sphinx
             </p>
           </div>
 
@@ -369,12 +369,7 @@ export function SphinxDarkroomCircuit({
 
           {/* LANE 2 (LOWER): ACTIVE 3-HOP SPHINX MIXNET — OPEN HORIZONTAL TOPOLOGY */}
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-              <span className="font-semibold text-[#0F172A]">Active 3-hop Sphinx mixnet</span>
-              <span className="font-mono-num text-[11px] text-[#64748B]">
-                {isActiveBurst ? 'Routing live packets…' : isReady ? '3-hop Sphinx active' : 'Initializing…'}
-              </span>
-            </div>
+            <div className="text-[11.5px] font-semibold text-[#0F172A]">Active 3-hop Sphinx mixnet</div>
 
             <div className="flex flex-col xl:flex-row xl:items-center gap-2 xl:gap-0">
               {/* Hop 1: Web Worker */}

@@ -8,6 +8,7 @@ import {
   type TunnelTelemetry,
 } from '@underbook/privacy-transport';
 import {
+  ONDO_COMPLIANCE_NOTICE,
   authenticatePrivateShard,
   fetchPrivateBalances,
   fetchTokenCatalogSummary,
@@ -235,7 +236,6 @@ export default function App() {
         <div className={isMarketing ? 'relative z-10 block' : 'hidden'}>
           <LandingPage
             isActive={isMarketing}
-            tunnel={tunnel}
             guardAddress={guardAddress}
             catalog={catalog}
             holidayMode={holidayMode}
@@ -335,19 +335,16 @@ export default function App() {
           </main>
 
           {/* Quiet 1-Line App Footer (Extra bottom padding on <lg so floating mobile dock never overlaps) */}
-          <footer className="border-t border-white/75 bg-white/50 backdrop-blur-md pt-3 pb-24 lg:pb-3 text-[11.5px] text-[#64748B]">
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-2">
+          <footer className="border-t border-white/75 bg-white/60 pt-3 pb-24 lg:pb-3 text-[11px] text-[#64748B]">
+            <div className="max-w-[1160px] mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => navigate('landing')}
-                className="hover:text-[#0F172A] transition-colors cursor-pointer font-medium"
+                className="hover:text-[#0F172A] transition-colors cursor-pointer font-medium shrink-0"
               >
-                ← Underbook Website
+                ← Underbook
               </button>
-              <div className="font-mono-num text-[11px]">
-                Leak Guard: {leakState.installed && leakState.failClosed ? 'FAIL_CLOSED' : 'OFF'} · Server:{' '}
-                {apiHealth?.rssMb ? `${apiHealth.rssMb} MB` : 'warming'}
-              </div>
+              <span className="text-[10.5px] text-[#64748B]/90">{ONDO_COMPLIANCE_NOTICE}</span>
             </div>
           </footer>
         </div>

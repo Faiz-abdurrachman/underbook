@@ -91,10 +91,10 @@ export function NymAuditTab({
   const [proofTab, setProofTab] = useState<'flows' | 'coverage'>('flows');
   const [benchRunning, setBenchRunning] = useState(false);
   const [flows, setFlows] = useState<FlowBenchmarkRow[]>([
-    { id: 'bsc', shortLabel: 'BSC97 RPC', label: 'BSC Testnet RPC (viem eth_blockNumber)', host: 'bsc-testnet-rpc.publicnode.com', mixMs: null, output: 'Idle', status: 'idle' },
-    { id: 'near', shortLabel: 'NEAR RPC', label: 'NEAR RPC (intents.near.current_salt)', host: 'rpc.mainnet.near.org', mixMs: null, output: 'Idle', status: 'idle' },
-    { id: 'tdx', shortLabel: 'Intel TDX', label: 'Intel TDX Witness Log (/checkpoint)', host: 'log.agentsonintents.com', mixMs: null, output: 'Idle', status: 'idle' },
-    { id: 'oneclick', shortLabel: '1Click API', label: 'NEAR 1Click Catalog (/v0/tokens)', host: '1click.chaindefuser.com', mixMs: null, output: 'Idle', status: 'idle' },
+    { id: 'bsc', shortLabel: 'BSC97 RPC', label: 'BSC Testnet RPC', host: 'bsc-testnet-rpc.publicnode.com', mixMs: null, output: 'Idle', status: 'idle' },
+    { id: 'near', shortLabel: 'NEAR RPC', label: 'NEAR RPC Salt', host: 'rpc.mainnet.near.org', mixMs: null, output: 'Idle', status: 'idle' },
+    { id: 'tdx', shortLabel: 'Intel TDX', label: 'Intel TDX Witness', host: 'log.agentsonintents.com', mixMs: null, output: 'Idle', status: 'idle' },
+    { id: 'oneclick', shortLabel: '1Click API', label: '1Click Catalog', host: '1click.chaindefuser.com', mixMs: null, output: 'Idle', status: 'idle' },
   ]);
 
   const [coverageFilter, setCoverageFilter] = useState<'all' | 'mixnet' | 'clearnet'>('all');
@@ -153,7 +153,7 @@ export function NymAuditTab({
         updated.push({
           id: 'bsc',
           shortLabel: 'BSC97 RPC',
-          label: 'BSC Testnet RPC (viem eth_blockNumber)',
+          label: 'BSC Testnet RPC',
           host: 'bsc-testnet-rpc.publicnode.com',
           mixMs: Math.round(performance.now() - t0),
           output: `block #${block.toString()}`,
@@ -163,7 +163,7 @@ export function NymAuditTab({
         updated.push({
           id: 'bsc',
           shortLabel: 'BSC97 RPC',
-          label: 'BSC Testnet RPC (viem eth_blockNumber)',
+          label: 'BSC Testnet RPC',
           host: 'bsc-testnet-rpc.publicnode.com',
           mixMs: Math.round(performance.now() - t0),
           output: e instanceof Error ? e.message : String(e),
@@ -180,7 +180,7 @@ export function NymAuditTab({
         updated.push({
           id: 'near',
           shortLabel: 'NEAR RPC',
-          label: 'NEAR RPC (intents.near.current_salt)',
+          label: 'NEAR RPC Salt',
           host: 'rpc.mainnet.near.org',
           mixMs: Math.round(performance.now() - t0),
           output: `salt="${salt}"`,
@@ -190,7 +190,7 @@ export function NymAuditTab({
         updated.push({
           id: 'near',
           shortLabel: 'NEAR RPC',
-          label: 'NEAR RPC (intents.near.current_salt)',
+          label: 'NEAR RPC Salt',
           host: 'rpc.mainnet.near.org',
           mixMs: Math.round(performance.now() - t0),
           output: e instanceof Error ? e.message : String(e),
@@ -207,7 +207,7 @@ export function NymAuditTab({
         updated.push({
           id: 'tdx',
           shortLabel: 'Intel TDX',
-          label: 'Intel TDX Witness Log (/checkpoint)',
+          label: 'Intel TDX Witness',
           host: 'log.agentsonintents.com',
           mixMs: Math.round(performance.now() - t0),
           output: `${tdx.treeSize.toLocaleString()} leaves`,
@@ -217,7 +217,7 @@ export function NymAuditTab({
         updated.push({
           id: 'tdx',
           shortLabel: 'Intel TDX',
-          label: 'Intel TDX Witness Log (/checkpoint)',
+          label: 'Intel TDX Witness',
           host: 'log.agentsonintents.com',
           mixMs: Math.round(performance.now() - t0),
           output: e instanceof Error ? e.message : String(e),
@@ -234,7 +234,7 @@ export function NymAuditTab({
         updated.push({
           id: 'oneclick',
           shortLabel: '1Click API',
-          label: 'NEAR 1Click Catalog (/v0/tokens)',
+          label: '1Click Catalog',
           host: '1click.chaindefuser.com',
           mixMs: Math.round(performance.now() - t0),
           output: `${cat.totalTokens} tokens (${cat.ondoBscCount} Ondo)`,
@@ -244,7 +244,7 @@ export function NymAuditTab({
         updated.push({
           id: 'oneclick',
           shortLabel: '1Click API',
-          label: 'NEAR 1Click Catalog (/v0/tokens)',
+          label: '1Click Catalog',
           host: '1click.chaindefuser.com',
           mixMs: Math.round(performance.now() - t0),
           output: e instanceof Error ? e.message : String(e),
@@ -306,16 +306,11 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
 
   return (
     <div className="space-y-5">
-      {/* Crisp Header Row — Zero Prose Wall */}
+      {/* Crisp Header Row — Zero Duplicate Badges */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.025em] text-[#0F172A]">
-            Privacy audit
-          </h1>
-          <span className="jelly-badge-accent px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-medium">
-            mix-fetch@3.1.2
-          </span>
-        </div>
+        <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.025em] text-[#0F172A]">
+          Privacy audit
+        </h1>
 
         <JellyButton variant="primary" onClick={exportRoutingReportMarkdown} className="!py-2 !px-4 !text-xs">
           <Download className="w-3.5 h-3.5" />
@@ -323,7 +318,7 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
         </JellyButton>
       </div>
 
-      {/* HERO SIGNATURE VISUALIZER: 60fps Interactive 3-Hop Sphinx Darkroom */}
+      {/* HERO SIGNATURE VISUALIZER: Wide 2-Lane Daylight Network Topology */}
       <SphinxDarkroomCircuit
         tunnel={tunnel}
         exitIp={ipDiff?.mixnetIp ?? null}
@@ -364,23 +359,23 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono-num">
               <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">Direct IP (Redacted)</div>
+                <div className="text-[11px] text-[#64748B]">Direct IP</div>
                 <div className="text-[15px] font-semibold mt-1 text-[#0F172A] truncate">
                   {ipDiff ? redactIpAddress(ipDiff.directIp) : '—'}
                 </div>
-                <div className="text-[10.5px] mt-0.5 text-[#64748B]">
-                  {ipDiff?.directMs != null ? `${ipDiff.directMs} ms` : 'Baseline'}
-                </div>
+                {ipDiff?.directMs != null && (
+                  <div className="text-[10.5px] mt-0.5 text-[#64748B]">{ipDiff.directMs} ms</div>
+                )}
               </LiquidSubcard>
 
               <LiquidSubcard className="p-3">
-                <div className="text-[10.5px] text-[#64748B]">Nym IPR Exit</div>
+                <div className="text-[11px] text-[#64748B]">Nym Exit</div>
                 <div className="text-[15px] font-semibold mt-1 text-[#0B746A] truncate">
                   {ipDiff?.mixnetIp || tunnel.exitIp || 'Warming…'}
                 </div>
-                <div className="text-[10.5px] mt-0.5 text-[#64748B]">
-                  {ipDiff?.mixMs != null ? `${ipDiff.mixMs} ms Sphinx` : '3-hop exit'}
-                </div>
+                {ipDiff?.mixMs != null && (
+                  <div className="text-[10.5px] mt-0.5 text-[#64748B]">{ipDiff.mixMs} ms</div>
+                )}
               </LiquidSubcard>
             </div>
 
@@ -418,20 +413,20 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
 
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5 font-mono-num">
               <LiquidSubcard className="p-2.5 sm:p-3 min-w-0">
-                <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">Mode</div>
-                <div className="text-[11px] sm:text-[13.5px] font-semibold mt-1 text-[#0B746A] truncate">
+                <div className="text-[10.5px] text-[#64748B]">Mode</div>
+                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0B746A] truncate">
                   {leakState.failClosed ? 'FAIL_CLOSED' : 'OFF'}
                 </div>
               </LiquidSubcard>
               <LiquidSubcard className="p-2.5 sm:p-3 min-w-0">
-                <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">CSP Scope</div>
-                <div className="text-[11px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A] truncate">
+                <div className="text-[10.5px] text-[#64748B]">CSP</div>
+                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A] truncate">
                   6 Hosts
                 </div>
               </LiquidSubcard>
               <LiquidSubcard className="p-2.5 sm:p-3 min-w-0">
-                <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">Blocked</div>
-                <div className="text-[11px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A]">
+                <div className="text-[10.5px] text-[#64748B]">Blocked</div>
+                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A]">
                   <RollingNumber value={blockedCount} />
                 </div>
               </LiquidSubcard>

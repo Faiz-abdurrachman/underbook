@@ -42,7 +42,6 @@ export interface SplitProofPlateProps {
   layoutId?: string;
   initialSplitPct?: number;
   badgeText?: string;
-  hintText?: string;
   holidayMode?: boolean;
 }
 
@@ -194,7 +193,6 @@ export function SplitProofPlate({
   layoutId = 'xrayPresetBubble',
   initialSplitPct = 50,
   badgeText = 'BSC Testnet 97',
-  hintText = 'Drag blade to compare public hash vs. private slip',
   holidayMode = false,
 }: SplitProofPlateProps) {
   const [splitPct, setSplitPct] = useState(initialSplitPct);
@@ -351,29 +349,30 @@ export function SplitProofPlate({
           </svg>
 
           {/* BASE LAYER (RIGHT OF CRYSTAL BLADE): PRIVATE WALLET SALT PREIMAGE */}
-          <div className="relative z-10 flex flex-col justify-between p-4 sm:p-6 min-h-[304px] sm:min-h-[322px]">
+          <div className="relative z-10 flex flex-col justify-between p-4 sm:p-6 min-h-[296px] sm:min-h-[312px]">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-              <span className="font-mono-num text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] text-[#7DD3FC] truncate">
-                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Your Wallet View'}
+              <span className="font-mono-num text-[10px] sm:text-[11px] font-medium text-[#7DD3FC] truncate">
+                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Your Wallet'}
               </span>
-              <span className="font-mono-num text-[9.5px] sm:text-[10px] text-[#94A3B8] shrink-0">
-                {tdxTreeSize ? `TDX #${tdxTreeSize.toLocaleString()}` : 'Deterministic Salt'}
-              </span>
+              {tdxTreeSize && (
+                <span className="font-mono-num text-[10px] text-[#94A3B8] shrink-0">
+                  TDX #{tdxTreeSize.toLocaleString()}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4">
               {/* Left Detail Column (revealed when dragging blade < 45%) */}
-              <div className="space-y-2 pr-1 sm:pr-2">
-                <div className="font-mono-num text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#7DD3FC]">
-                  Cache-Safe Recovery
+              <div className="space-y-1.5 pr-1 sm:pr-2">
+                <div className="font-mono-num text-[10px] font-medium text-[#7DD3FC]">
+                  Wallet Recovery
                 </div>
-                <div className="font-mono-num text-[10px] sm:text-[11px] leading-relaxed text-[#CBD5E1]">
-                  <div>Wallet signature re-derives salt anytime</div>
-                  <div className="mt-1 truncate text-[#94A3B8]">
+                <div className="font-mono-num text-[10.5px] sm:text-[11px] leading-relaxed text-[#CBD5E1]">
+                  <div className="truncate text-[#94A3B8]">
                     digest: {(slaRecord?.orderDigest ?? activeCommitment).slice(0, 14)}…
                   </div>
                   <div className="truncate text-[#94A3B8]">
-                    salt: {slaRecord ? `${slaRecord.traderSalt.slice(0, 14)}…` : 'EIP-712 derived'}
+                    salt: {slaRecord ? `${slaRecord.traderSalt.slice(0, 14)}…` : 'Wallet-derived'}
                   </div>
                 </div>
               </div>
@@ -416,7 +415,7 @@ export function SplitProofPlate({
                             : '#7DD3FC',
                     }}
                   >
-                    <div className="opacity-85">verifyPreimage:</div>
+                    <div className="opacity-85">verifyPreimage</div>
                     <div className="font-semibold flex items-center gap-1 mt-0.5 text-[10px] sm:text-[11px]">
                       <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                       {slaRecord?.preimageVerifiedOnChain
@@ -440,15 +439,15 @@ export function SplitProofPlate({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
-              <span className="truncate">PRIVATE PREIMAGE · CLIENT-ONLY</span>
-              <span className="shrink-0">{slaRecord?.orderRef ? slaRecord.orderRef.slice(0, 14) : 'BNB / USDT · GTC'}</span>
+            <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[10px] text-[#94A3B8]">
+              <span className="truncate">Client-only preimage</span>
+              <span className="shrink-0">{slaRecord?.orderRef ? slaRecord.orderRef.slice(0, 14) : 'BNB / USDT'}</span>
             </div>
           </div>
 
           {/* CLIPPED OVERLAY LAYER (LEFT OF CRYSTAL BLADE): 100% OPAQUE PUBLIC BSCSCAN VIEW */}
           <div
-            className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-6 min-h-[304px] sm:min-h-[322px] pointer-events-none"
+            className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-6 min-h-[296px] sm:min-h-[312px] pointer-events-none"
             style={{
               background: 'linear-gradient(155deg, #182340 0%, #0f172a 58%, #0b1120 100%)',
               clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
@@ -456,56 +455,46 @@ export function SplitProofPlate({
             }}
           >
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-              <span className="font-mono-num text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] text-[#93C5FD] truncate">
-                What BscScan Sees
-              </span>
-              <span className="font-mono-num text-[9.5px] sm:text-[10px] text-[#94A3B8] shrink-0">
-                Public Chain
+              <span className="font-mono-num text-[10px] sm:text-[11px] font-medium text-[#93C5FD] truncate">
+                Public BscScan
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4">
-              <div className="pr-2 sm:pr-3 space-y-2.5">
+              <div className="pr-2 sm:pr-3 space-y-2">
                 <div className="font-mono-num text-[15px] sm:text-[20px] leading-[1.35] tracking-tight text-[#CBD5E1]">
-                  <div>Blinded Hash:</div>
+                  <div>Blinded Hash</div>
                   <div className="text-white font-semibold">{activeCommitment.slice(0, 10)}…</div>
                   <div className="text-[#93C5FD]">0 bytes leaked</div>
-                </div>
-
-                <div className="font-mono-num text-[8.5px] sm:text-[9.5px] leading-relaxed break-all text-[#94A3B8]/70">
-                  {activeCommitment}
                 </div>
               </div>
 
               <div className="pl-2 sm:pl-3 space-y-1.5 font-mono-num text-[10px] sm:text-[11px] text-[#CBD5E1]">
-                <div className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] text-[#93C5FD]">
-                  On-Chain Fields
-                </div>
                 <div>
                   <span className="text-[#94A3B8]">recordId: </span>
                   <span className="text-white">{activeRecordId.slice(0, 12)}…</span>
                 </div>
                 <div>
                   <span className="text-[#94A3B8]">pair / side: </span>
-                  <span className="text-[#34D399]">REDACTED</span>
+                  <span className="text-[#34D399]">Hidden</span>
                 </div>
                 <div>
                   <span className="text-[#94A3B8]">size / price: </span>
-                  <span className="text-[#34D399]">REDACTED</span>
+                  <span className="text-[#34D399]">Hidden</span>
                 </div>
                 <div>
-                  <span className="text-[#94A3B8]">slaWindow: </span>
+                  <span className="text-[#94A3B8]">SLA: </span>
                   <span className="text-white">{slaWindowSec}s locked</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[9px] sm:text-[10px] text-[#94A3B8]">
+            <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[10px] text-[#94A3B8]">
               <span className="inline-flex items-center gap-1.5 truncate">
                 <Lock className="w-3 h-3 shrink-0 text-[#38BDF8]" />
-                BLINDED KECCAK256
+                Blinded Keccak256
               </span>
-              <span className="shrink-0">{slaRecord ? 'COMMITTED' : 'PREVIEW'}</span>
+              <span className="shrink-0">{slaRecord ? 'Committed' : 'Preview'}</span>
             </div>
           </div>
 
@@ -551,11 +540,6 @@ export function SplitProofPlate({
             <span className="w-1.5 h-[1px] bg-white/75 rounded-full" />
           </div>
         </div>
-      </div>
-
-      <div className="flex items-center justify-between text-[11px] px-1 text-[#64748B]">
-        <span>{hintText}</span>
-        <span className="font-mono-num shrink-0">{splitPct}% veil</span>
       </div>
     </div>
   );
