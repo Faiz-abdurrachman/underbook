@@ -75,11 +75,11 @@ const SIDE_TABS = [
 ] as const;
 
 const MODE_TABS = [
-  { id: 'RESTING_GTC_CONFIDENTIAL_ORDER', label: 'Dark GTC', dotColor: '#0D9488' },
-  { id: 'INSTANT_FOREIGN_SWAP', label: '1-Hop', dotColor: '#DC2626' },
+  { id: 'RESTING_GTC_CONFIDENTIAL_ORDER', label: 'Private Limit', dotColor: '#0D9488' },
+  { id: 'INSTANT_FOREIGN_SWAP', label: 'Direct Swap', dotColor: '#DC2626' },
 ] as const;
 
-const FLOW_STEPS = ['Connect', 'Quote', 'Anchor', 'Proof'] as const;
+const FLOW_STEPS = ['Start', 'Price', 'Lock', 'Proof'] as const;
 
 export function DarkDeskTab({
   signer,
@@ -762,7 +762,7 @@ export function DarkDeskTab({
 
               <LiquidSubcard className="col-span-5 px-3.5 py-3">
                 <label htmlFor="sla-window" className="block text-[11.5px] font-medium text-[#64748B]">
-                  SLA window
+                  Payout deadline
                 </label>
                 <div className="flex items-baseline justify-between gap-1 mt-1">
                   <input
@@ -786,7 +786,7 @@ export function DarkDeskTab({
               <>
                 <JellyButton variant="primary" onClick={onLaunchSandbox} className="w-full !py-3.5 !text-[14px]">
                   <Sparkles className="w-4 h-4" />
-                  Start 1-Click Sandbox
+                  Try 1-Click Demo
                 </JellyButton>
                 <button
                   type="button"
@@ -804,7 +804,7 @@ export function DarkDeskTab({
                 className="w-full !py-3.5 !text-[14px]"
               >
                 <Lock className="w-4 h-4" />
-                {quoteLoading ? 'Verifying Quote + Intel TDX…' : 'Fetch Verified Quote'}
+                {quoteLoading ? 'Checking live price…' : 'Get Live Price'}
               </JellyButton>
             ) : !slaRecord ? (
               <JellyButton
@@ -815,8 +815,8 @@ export function DarkDeskTab({
               >
                 <Lock className="w-4 h-4" />
                 {anchorLoading
-                  ? 'Anchoring Blinded Hash on BSC Testnet…'
-                  : `Anchor Blinded SLA (${slaWindowSec}s)`}
+                  ? 'Locking order on BSC…'
+                  : `Lock Private Order (${slaWindowSec}s)`}
               </JellyButton>
             ) : !isBreached ? (
               <JellyButton
@@ -835,10 +835,10 @@ export function DarkDeskTab({
               >
                 <ShieldAlert className="w-4 h-4" />
                 {breachLoading
-                  ? 'Recording Breach + Fresh TDX Root…'
+                  ? 'Recording claim proof…'
                   : secondsLeft > 0
-                    ? `Wait ${secondsLeft}s for SLA Deadline`
-                    : 'Trigger Breach (Dec-2026 Replay)'}
+                    ? `Payout deadline in ${secondsLeft}s`
+                    : 'Report Missed Payout'}
               </JellyButton>
             ) : (
               <motion.div
@@ -849,13 +849,13 @@ export function DarkDeskTab({
               >
                 <JellyButton variant="primary" onClick={downloadDisputeJson} className="flex-1 !py-3.5 !text-[14px]">
                   <Download className="w-4 h-4" />
-                  Download Dispute Proof (.json)
+                  Download Claim Proof (.json)
                 </JellyButton>
                 <JellyButton
                   variant="glass"
                   onClick={handleResetOrderFlow}
                   className="!px-3.5 !py-3.5 !text-xs"
-                  title="Start a fresh dark order"
+                  title="Start a new private order"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </JellyButton>
@@ -928,10 +928,10 @@ export function DarkDeskTab({
               </AnimatePresence>
             </div>
 
-            {/* Row 2: Quote & TEE Witness (Clickable Drawer with Raw Proofs + Stage Live Order) */}
+            {/* Row 2: Price & Proof (Clickable Drawer with Raw Ed25519 + TDX Proofs + Stage Live Order) */}
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#64748B]">Quote &amp; TEE</span>
+                <span className="text-[#64748B]">Price &amp; proof</span>
                 {quoteResult && tdxCommit ? (
                   <button
                     type="button"
@@ -940,7 +940,7 @@ export function DarkDeskTab({
                     className="inline-flex items-center gap-1 font-mono-num font-semibold text-[#0B746A] cursor-pointer hover:underline"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Ed25519 · TDX #{tdxCommit.treeSize.toLocaleString()}
+                    Verified · TDX #{tdxCommit.treeSize.toLocaleString()}
                     <ChevronDown
                       className={`w-3.5 h-3.5 transition-transform duration-200 ${showQuoteDetails ? 'rotate-180' : ''}`}
                     />
@@ -985,7 +985,7 @@ export function DarkDeskTab({
                           className="!py-1.5 !px-3 !text-[11px]"
                         >
                           <RefreshCw className={`w-3 h-3 ${quoteLoading ? 'animate-spin' : ''}`} />
-                          Refresh Quote
+                          Refresh Price
                         </JellyButton>
                         <JellyButton
                           variant="glass"
@@ -1022,9 +1022,9 @@ export function DarkDeskTab({
               </AnimatePresence>
             </div>
 
-            {/* Row 3: SLA Notary Contract & Live Tx Links */}
+            {/* Row 3: Proof Contract & Live Tx Links */}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#64748B]">Notary</span>
+              <span className="text-[#64748B]">Proof contract</span>
               {!slaRecord ? (
                 <a
                   href={`https://testnet.bscscan.com/address/${effectiveGuardAddr}`}

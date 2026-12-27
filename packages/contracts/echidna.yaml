@@ -1,0 +1,8 @@
+testMode: property
+prefix: fuzz_
+testLimit: 10000
+seqLen: 50
+maxTimeDelay: 604800
+maxBlockDelay: 60480
+corpusDir: fizz_data/corpus_echidna
+cryticArgs: ["--foundry-compile-all"]

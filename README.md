@@ -3,7 +3,7 @@
 **Confidential GTC Limit-Order Desk & Cryptographic Payout-SLA Notary for BNB Chain**
 
 > Built for **BNB Privacy Hackathon** — **NEAR Intents (`Confidential DeFi`)** + **Nym (`Network Privacy`)**  
-> **Live App:** [`https://underbook-beta.vercel.app`](https://underbook-beta.vercel.app) · **Verified BSC Testnet Guard:** [`0x3078B4434F3cf774608EfA676E86f464Cc2A3203`](https://testnet.bscscan.com/address/0x3078B4434F3cf774608EfA676E86f464Cc2A3203)  
+> **Live App:** [`https://underbook-beta.vercel.app`](https://underbook-beta.vercel.app) · **Audited BSC Testnet Guard:** [`0x923E265f28a726c9932B92d95F996d05dB60e078`](https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078) · **Audit Report:** [`docs/SECURITY_AUDIT.md`](./docs/SECURITY_AUDIT.md)  
 > Architecture designed for ~85% modular reuse on **Arbitrum One + Robinhood Chain (`USDG`)**.
 
 ---
@@ -30,11 +30,10 @@ BSC upgraded to ~750ms blocks and Goodwill Alliance, cutting mempool sandwich at
 
 ### Verified On-Chain Deployment (BNB Smart Chain Testnet — Chain ID `97`)
 
-- **Contract (`UnderbookGuard.sol`):** [`0x3078B4434F3cf774608EfA676E86f464Cc2A3203`](https://testnet.bscscan.com/address/0x3078B4434F3cf774608EfA676E86f464Cc2A3203)
-- **Source Verification:** [Sourcify `exact_match` (Chain 97)](https://repo.sourcify.dev/97/0x3078B4434F3cf774608EfA676E86f464Cc2A3203)
-- **Deploy Transaction:** [`0x4f6b654b348ec5526dbc9bbc1616f456bd6ebab5afdd6e9dd4b9186ac42f3709`](https://testnet.bscscan.com/tx/0x4f6b654b348ec5526dbc9bbc1616f456bd6ebab5afdd6e9dd4b9186ac42f3709) (Block `150785912`, `MIN_SLA_WINDOW = 30s`, `MAX_SLA_WINDOW = 30 days`)
-- **Live E2E Blinded Anchor Tx (`registerOrderSLAWithSig`):** [`0x971ed0e1b6643dc3edbfd384728aef967efcca5f3cd0db17b8e00ab37cd2b643`](https://testnet.bscscan.com/tx/0x971ed0e1b6643dc3edbfd384728aef967efcca5f3cd0db17b8e00ab37cd2b643) (`On-Chain verifyPreimage === true` via Nym `viem` transport; `0` plaintext asset/price/size on-chain)
-- **Live E2E SLA Breach Tx (`triggerSlaBreachWithSig`):** [`0x9533b558febe40b29ddea2cd7fea8980a66215ccebe48cb71a4c0b89d6d6c21a`](https://testnet.bscscan.com/tx/0x9533b558febe40b29ddea2cd7fea8980a66215ccebe48cb71a4c0b89d6d6c21a) (30s Testnet window expiry + Intel TDX Witness root `22,217` leaves)
+- **Audited Contract (`UnderbookGuard.sol`):** [`0x923E265f28a726c9932B92d95F996d05dB60e078`](https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078)
+- **Source Verification:** [Sourcify `exact_match` (Chain 97)](https://repo.sourcify.dev/97/0x923E265f28a726c9932B92d95F996d05dB60e078)
+- **Deploy Transaction:** [`0x59367706304f42c7140d05568db13e38196466118eb7d8a4dd273b8c547d4ca5`](https://testnet.bscscan.com/tx/0x59367706304f42c7140d05568db13e38196466118eb7d8a4dd273b8c547d4ca5) (Block `150892983`, `MIN_SLA_WINDOW = 30s`, `MAX_SLA_WINDOW = 30 days`)
+- **Formal Security Audit & Fuzzing:** [`docs/SECURITY_AUDIT.md`](./docs/SECURITY_AUDIT.md) — `17/17` Foundry (`100%` line / `93.75%` branch coverage + `512,000` stateful invariant calls), **Medusa `3/3`** (`22,347` calls), **Echidna `3/3`** (`10,000` calls), **Slither `0` vulnerabilities**, full [`packages/contracts/x-ray/`](./packages/contracts/x-ray/x-ray.md) threat model.
 - **Zero Admin Keys / Zero Custody:** Contract holds `0` user funds and has no `owner` or pause backdoor.
 
 ---

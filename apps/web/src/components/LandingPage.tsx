@@ -62,25 +62,25 @@ const COMPARISON_ROWS = [
     underbook: true,
   },
   {
-    feature: 'Residential IP masked via 3-hop Nym Sphinx',
+    feature: 'Your IP hidden across 3-hop Nym network',
     dex: false,
     rawNear: false,
     underbook: true,
   },
   {
-    feature: 'Fail-Closed CSP blocking clearnet bypasses',
+    feature: 'Direct IP leaks blocked automatically',
     dex: false,
     rawNear: false,
     underbook: true,
   },
   {
-    feature: 'On-chain blinded payout SLA deadline on BSC',
+    feature: 'Encrypted payout deadline locked on BSC',
     dex: false,
     rawNear: false,
     underbook: true,
   },
   {
-    feature: 'Cache-safe selective-disclosure Dispute JSON',
+    feature: 'Downloadable claim proof if a payout stalls',
     dex: false,
     rawNear: false,
     underbook: true,
@@ -92,30 +92,30 @@ const STEPS = [
     num: '01',
     icon: Lock,
     title: 'Hide the order',
-    body: 'Sign an ERC-191 intent and stage dark BNB/USDT limits on NEAR Private Shards.',
+    body: 'Sign once to stage private BNB/USDT limit orders off the public book.',
   },
   {
     num: '02',
     icon: Waypoints,
-    title: 'Mask the network',
-    body: 'Route auth, quotes, TDX checkpoints, and BSC RPC through 3-hop Nym Sphinx.',
+    title: 'Mask your IP',
+    body: 'Every price check, login, and blockchain read routes through 3-hop Nym.',
   },
   {
     num: '03',
     icon: ShieldCheck,
-    title: 'Anchor the deadline',
-    body: 'Lock a salted bytes32 SLA hash on BSC Testnet for verifiable dispute proof.',
+    title: 'Lock the deadline',
+    body: 'Anchor an encrypted payout deadline on BSC for instant dispute proof.',
   },
 ] as const;
 
 const FAQS = [
   {
     q: 'Do I need MetaMask or testnet BNB?',
-    a: 'No. Launch Sandbox generates an in-browser secp256k1 key, authenticates over Nym, and anchors gasless EIP-712 proofs on BSC Testnet 97. Direct EIP-1193 wallets are also supported.',
+    a: 'No. Try 1-Click Demo creates an in-browser key, connects over Nym, and locks gasless proofs on BSC Testnet 97. Direct EIP-1193 wallets are also supported.',
   },
   {
     q: 'What does BscScan see on-chain?',
-    a: 'Only a blinded bytes32 keccak256 commitment, an Intel TDX witness root, and your SLA deadline. Zero token addresses, side, size, or limit price are written on-chain.',
+    a: 'Only an encrypted bytes32 keccak256 hash, an Intel TDX witness root, and your payout deadline. Zero token pairs, trade side, size, or limit price are written on-chain.',
   },
   {
     q: 'How is this different from AOTrust or a swap mixer?',
@@ -123,7 +123,7 @@ const FAQS = [
   },
   {
     q: 'What if I clear my browser cache before a payout stalls?',
-    a: 'Commitment salts derive deterministically via personal_sign("Underbook-SLA-Salt-v1:97:<orderRef>"). Reconnecting the same wallet recovers the exact preimage.',
+    a: 'Your recovery key derives deterministically via personal_sign("Underbook-SLA-Salt-v1:97:<orderRef>"). Reconnecting the same wallet recovers the exact order proof.',
   },
   {
     q: 'Are Ondo BSC equities traded live?',
@@ -144,10 +144,11 @@ export function LandingPage({
 
   const bscContractUrl = guardAddress
     ? `https://testnet.bscscan.com/address/${guardAddress}`
-    : 'https://testnet.bscscan.com/address/0x3078B4434F3cf774608EfA676E86f464Cc2A3203';
+    : 'https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078';
   const sourcifyUrl = guardAddress
     ? `https://repo.sourcify.dev/97/${guardAddress}`
-    : 'https://repo.sourcify.dev/97/0x3078B4434F3cf774608EfA676E86f464Cc2A3203';
+    : 'https://repo.sourcify.dev/97/0x923E265f28a726c9932B92d95F996d05dB60e078';
+  const auditReportUrl = `${GITHUB_REPO_URL}/blob/master/docs/SECURITY_AUDIT.md`;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -179,7 +180,7 @@ export function LandingPage({
             </h1>
 
             <p className="text-[15.5px] sm:text-[17px] leading-relaxed text-[#475569] max-w-[470px]">
-              Hide resting BNB/USDT orders on NEAR Private Shards, mask traffic via Nym, and lock payout deadlines on BSC.
+              Hide resting BNB/USDT orders from copy-bots, mask your IP through Nym, and lock verifiable payout deadlines on BSC.
             </p>
 
             {/* Clean Metric Row */}
@@ -188,32 +189,32 @@ export function LandingPage({
                 <div className="font-mono-num text-[24px] sm:text-[28px] font-semibold tracking-tight text-[#0F172A]">
                   0 B
                 </div>
-                <div className="text-[12px] text-[#64748B]">On-chain leak</div>
+                <div className="text-[12px] text-[#64748B]">Public leak</div>
               </div>
 
               <div className="h-9 w-[1px] bg-slate-300/80" aria-hidden="true" />
 
               <div>
                 <div className="font-mono-num text-[24px] sm:text-[28px] font-semibold tracking-tight text-[#0F172A]">
-                  3-Hop
+                  3 Hops
                 </div>
-                <div className="text-[12px] text-[#64748B]">Nym Sphinx</div>
+                <div className="text-[12px] text-[#64748B]">Hidden IP</div>
               </div>
 
               <div className="h-9 w-[1px] bg-slate-300/80" aria-hidden="true" />
 
               <div>
                 <div className="font-mono-num text-[24px] sm:text-[28px] font-semibold tracking-tight text-[#0B746A]">
-                  11/11
+                  30 s
                 </div>
-                <div className="text-[12px] text-[#64748B]">Foundry tests</div>
+                <div className="text-[12px] text-[#64748B]">Payout proof</div>
               </div>
             </div>
 
             {/* Primary Conversion Row */}
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <JellyButton variant="primary" onClick={onLaunchApp} className="!px-6 !py-3.5 !text-[14px]">
-                <span>Launch Sandbox</span>
+                <span>Try 1-Click Demo</span>
                 <ArrowRight className="w-4 h-4" />
               </JellyButton>
 
@@ -310,7 +311,7 @@ export function LandingPage({
               <table className="w-full text-[13px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-white/80 text-[#64748B]">
-                    <th className="py-3 pr-4 font-medium">Protection Layer</th>
+                    <th className="py-3 pr-4 font-medium">Protection</th>
                     <th className="py-3 px-3 md:px-4 font-medium text-center whitespace-nowrap">Public DEX</th>
                     <th className="py-3 px-3 md:px-4 font-medium text-center whitespace-nowrap">Raw NEAR</th>
                     <th className="py-3 pl-3 md:pl-4 font-semibold text-center text-[#1D4ED8] whitespace-nowrap">Underbook</th>
@@ -350,7 +351,7 @@ export function LandingPage({
         {/* SECTION 3: HOW IT WORKS (3-STEP FLOW) */}
         <section id="how-it-works" className="scroll-mt-24 py-12 sm:py-16 space-y-7">
           <h2 className="max-w-xl text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
-            Three steps from hidden order to verifiable receipt.
+            Three steps from private order to verified receipt.
           </h2>
 
           <LiquidCard className="p-6 sm:p-7">
@@ -378,7 +379,7 @@ export function LandingPage({
         <section id="security" className="scroll-mt-24 py-12 sm:py-16 space-y-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="max-w-xl text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#0F172A]">
-              Auditable on-chain and at the network layer.
+              Audited on-chain and at the network layer.
             </h2>
 
             <JellyButton variant="glass" onClick={onOpenAudit} className="!px-4 !py-2.5 !text-xs">
@@ -389,29 +390,37 @@ export function LandingPage({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono-num">
             <LiquidCard hoverLift className="p-5">
-              <div className="text-[11px] text-[#64748B]">BSC Testnet Notary</div>
+              <div className="text-[11px] text-[#64748B]">BSC Testnet Contract</div>
               <a
                 href={bscContractUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#1D4ED8] hover:underline"
               >
-                {guardAddress ? `${guardAddress.slice(0, 6)}…${guardAddress.slice(-4)}` : '0x3078…3203'}
+                {guardAddress ? `${guardAddress.slice(0, 6)}…${guardAddress.slice(-4)}` : '0x923E…e078'}
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <div className="mt-1.5 text-[11.5px] font-sans text-[#475569]">
                 Chain 97 ·{' '}
                 <a href={sourcifyUrl} target="_blank" rel="noreferrer" className="underline hover:text-[#0F172A]">
-                  Sourcify
+                  Sourcify exact_match
                 </a>
               </div>
             </LiquidCard>
 
             <LiquidCard hoverLift className="p-5">
-              <div className="text-[11px] text-[#64748B]">Contract Suite</div>
-              <div className="mt-2 text-[15px] font-semibold text-[#0B746A]">11 / 11 Foundry Pass</div>
+              <div className="text-[11px] text-[#64748B]">Security &amp; Fuzz Audit</div>
+              <a
+                href={auditReportUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0B746A] hover:underline"
+              >
+                17/17 + Medusa &amp; Echidna
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
               <div className="mt-1.5 text-[11.5px] font-sans text-[#475569]">
-                256-run fuzz · anti-front-run
+                100% lines · 512k invariant calls
               </div>
             </LiquidCard>
 
@@ -486,13 +495,13 @@ export function LandingPage({
                 Test live on BSC Testnet.
               </h2>
               <p className="text-[14px] text-[#CBD5E1]">
-                No MetaMask. No mainnet funds. Real Nym egress and on-chain SLA proofs.
+                No MetaMask. No mainnet funds. Real Nym privacy and on-chain proofs.
               </p>
             </div>
 
             <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
               <JellyButton variant="primary" onClick={onLaunchApp} className="!px-6 !py-3.5 !text-[14px]">
-                <span>Launch Sandbox</span>
+                <span>Try 1-Click Demo</span>
                 <ArrowRight className="w-4 h-4" />
               </JellyButton>
               <button

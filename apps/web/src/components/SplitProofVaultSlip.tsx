@@ -66,9 +66,9 @@ interface SplitProofVaultSlipProps {
 }
 
 const PRESET_TABS = [
-  { id: 'public', label: 'BscScan' },
+  { id: 'public', label: 'Public' },
   { id: 'split', label: 'Split' },
-  { id: 'private', label: 'Preimage' },
+  { id: 'private', label: 'Private' },
 ] as const;
 
 /** Mechanical 60-tick radial chronometer SVG for the 30s on-chain SLA window */
@@ -154,7 +154,7 @@ function MechanicalChronometer({
           <>
             <span className="font-mono-num text-[11px] font-semibold tracking-tight text-[#FB7185]">BREACH</span>
             <span className="font-mono-num text-[7.5px] uppercase tracking-[0.12em] mt-0.5 text-[#94A3B8]">
-              NOTARIZED
+              RECORDED
             </span>
           </>
         ) : state === 'expired' ? (
@@ -168,7 +168,7 @@ function MechanicalChronometer({
               <RollingNumber value={state === 'preview' ? `${totalSec}s` : `${secondsLeft}s`} />
             </div>
             <span className="font-mono-num text-[7.5px] uppercase tracking-[0.14em] mt-1 text-[#94A3B8]">
-              {state === 'preview' ? 'SLA' : 'LEFT'}
+              {state === 'preview' ? 'LIMIT' : 'LEFT'}
             </span>
           </>
         )}
@@ -359,7 +359,7 @@ export function SplitProofPlate({
                 <span aria-hidden="true" />
               )}
               <span className="font-mono-num text-[10px] sm:text-[11px] font-medium text-[#7DD3FC] truncate">
-                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Your Wallet'}
+                {slaRecord ? `Private · ${slaRecord.onChainStatus}` : 'Private (Your Wallet)'}
               </span>
             </div>
 
@@ -367,11 +367,11 @@ export function SplitProofPlate({
               {/* Left Detail Column (revealed when dragging blade < 45%) */}
               <div className="space-y-1.5 pr-1 sm:pr-2">
                 <div className="font-mono-num text-[10px] font-medium text-[#7DD3FC]">
-                  Wallet Recovery
+                  Recovery Key
                 </div>
                 <div className="font-mono-num text-[10.5px] sm:text-[11px] leading-relaxed text-[#CBD5E1]">
                   <div className="truncate text-[#94A3B8]">
-                    digest: {(slaRecord?.orderDigest ?? activeCommitment).slice(0, 14)}…
+                    hash: {(slaRecord?.orderDigest ?? activeCommitment).slice(0, 14)}…
                   </div>
                   <div className="truncate text-[#94A3B8]">
                     salt: {slaRecord ? `${slaRecord.traderSalt.slice(0, 14)}…` : 'Wallet-derived'}
@@ -417,16 +417,18 @@ export function SplitProofPlate({
                             : '#7DD3FC',
                     }}
                   >
-                    <div className="opacity-85">verifyPreimage</div>
+                    <div className="opacity-85">Receipt Proof</div>
                     <div className="font-semibold flex items-center gap-1 mt-0.5 text-[10px] sm:text-[11px]">
                       <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                      {slaRecord?.preimageVerifiedOnChain
-                        ? 'TRUE'
-                        : slaRecord?.localOnlyPreview
-                          ? 'LOCAL'
-                          : slaRecord
-                            ? 'ANCHORED'
-                            : 'READY'}
+                      {slaRecord?.onChainStatus === 'BREACHED'
+                        ? 'CLAIM READY'
+                        : slaRecord?.preimageVerifiedOnChain
+                          ? 'VERIFIED'
+                          : slaRecord?.localOnlyPreview
+                            ? 'LOCAL'
+                            : slaRecord
+                              ? 'LOCKED'
+                              : 'READY'}
                     </div>
                   </div>
 
@@ -442,7 +444,7 @@ export function SplitProofPlate({
             </div>
 
             <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[10px] text-[#94A3B8]">
-              <span className="truncate">Client-only preimage</span>
+              <span className="truncate">Only visible to your wallet</span>
               <span className="shrink-0">{slaRecord?.orderRef ? slaRecord.orderRef.slice(0, 14) : 'BNB / USDT'}</span>
             </div>
           </div>
@@ -458,14 +460,14 @@ export function SplitProofPlate({
           >
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
               <span className="font-mono-num text-[10px] sm:text-[11px] font-medium text-[#93C5FD] truncate">
-                Public BscScan
+                Public (BscScan)
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4">
               <div className="pr-2 sm:pr-3 space-y-2">
                 <div className="font-mono-num text-[15px] sm:text-[20px] leading-[1.35] tracking-tight text-[#CBD5E1]">
-                  <div>Blinded Hash</div>
+                  <div>Encrypted Hash</div>
                   <div className="text-white font-semibold">{activeCommitment.slice(0, 10)}…</div>
                   <div className="text-[#93C5FD]">0 bytes leaked</div>
                 </div>
@@ -485,7 +487,7 @@ export function SplitProofPlate({
                   <span className="text-[#34D399]">Hidden</span>
                 </div>
                 <div>
-                  <span className="text-[#94A3B8]">SLA: </span>
+                  <span className="text-[#94A3B8]">deadline: </span>
                   <span className="text-white">{slaWindowSec}s locked</span>
                 </div>
               </div>
@@ -494,9 +496,9 @@ export function SplitProofPlate({
             <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono-num text-[10px] text-[#94A3B8]">
               <span className="inline-flex items-center gap-1.5 truncate">
                 <Lock className="w-3 h-3 shrink-0 text-[#38BDF8]" />
-                Blinded Keccak256
+                Keccak-256 Lock
               </span>
-              <span className="shrink-0">{slaRecord ? 'Committed' : 'Preview'}</span>
+              <span className="shrink-0">{slaRecord ? 'On-Chain' : 'Preview'}</span>
             </div>
           </div>
 

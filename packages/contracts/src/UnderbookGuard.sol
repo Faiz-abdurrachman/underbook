@@ -291,11 +291,8 @@ contract UnderbookGuard is EIP712, Nonces {
         if (offset >= total || limit == 0) {
             return new bytes32[](0);
         }
-        uint256 end = offset + limit;
-        if (end > total) {
-            end = total;
-        }
-        uint256 len = end - offset;
+        uint256 remaining = total - offset;
+        uint256 len = limit < remaining ? limit : remaining;
         page = new bytes32[](len);
         for (uint256 i = 0; i < len; ) {
             page[i] = all[offset + i];

@@ -7,8 +7,11 @@ import {UnderbookGuard} from "../src/UnderbookGuard.sol";
 contract DeployUnderbookGuard is Script {
     function run() external returns (UnderbookGuard guard) {
         // Testnet default: 30s min SLA window (live 60s judge demo); Mainnet/Arbitrum: 900s (15 min)
-        uint32 minSlaWindow = uint32(vm.envOr("MIN_SLA_WINDOW_SEC", uint256(30)));
-        uint32 maxSlaWindow = uint32(vm.envOr("MAX_SLA_WINDOW_SEC", uint256(30 days)));
+        uint256 rawMin = vm.envOr("MIN_SLA_WINDOW_SEC", uint256(30));
+        uint256 rawMax = vm.envOr("MAX_SLA_WINDOW_SEC", uint256(30 days));
+        require(rawMin <= type(uint32).max && rawMax <= type(uint32).max, "SLA window exceeds uint32");
+        uint32 minSlaWindow = uint32(rawMin);
+        uint32 maxSlaWindow = uint32(rawMax);
 
         vm.startBroadcast();
         guard = new UnderbookGuard(minSlaWindow, maxSlaWindow);

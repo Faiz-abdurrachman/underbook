@@ -11,6 +11,10 @@ via_ir = false
 [fuzz]
 runs = 256
 
+[invariant]
+runs = 64
+depth = 100
+
 [rpc_endpoints]
 bsc_testnet = "https://bsc-testnet-rpc.publicnode.com"
 bsc_testnet_fallback = "https://bsc-testnet.drpc.org"

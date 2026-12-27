@@ -32,7 +32,7 @@ export const API_BASE_URL = RAW_API_BASE
     : '';
 export const ENV_GUARD_ADDRESS =
   (import.meta.env.VITE_UNDERBOOK_GUARD_ADDRESS as string | undefined)?.trim() ||
-  '0x3078B4434F3cf774608EfA676E86f464Cc2A3203';
+  '0x923E265f28a726c9932B92d95F996d05dB60e078';
 
 export interface ApiHealthState {
   ok: boolean;

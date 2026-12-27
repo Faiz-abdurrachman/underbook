@@ -23,6 +23,10 @@ packages/contracts/out/
 packages/contracts/cache/
 packages/contracts/broadcast/
 packages/contracts/lib/
+packages/contracts/fizz_data/
+packages/contracts/crytic-export/
+packages/contracts/.solidity-auditor/
+packages/contracts/.audit-*/
 
 # OS / Editor
 .DS_Store

@@ -284,6 +284,74 @@ contract UnderbookGuardTest is Test {
         assertEq(p2.length, 2);
         bytes32[] memory pEmpty = guard.getTraderCommitments(trader, 5, 2);
         assertEq(pEmpty.length, 0);
+        bytes32[] memory pZeroLimit = guard.getTraderCommitments(trader, 0, 0);
+        assertEq(pZeroLimit.length, 0);
+
+        // Regression test for Audit Finding #1 (pagination-overflow on offset + type(uint256).max)
+        bytes32[] memory pTailMax = guard.getTraderCommitments(trader, 1, type(uint256).max);
+        assertEq(pTailMax.length, 4);
+        assertEq(pTailMax[0], keccak256(abi.encode("ord", uint256(1))));
+        assertEq(pTailMax[3], keccak256(abi.encode("ord", uint256(4))));
+    }
+
+    function test_GuardRevertBranchesAndViews() public {
+        bytes32 c = keccak256("branch-check");
+
+        // ZeroCommitment & ZeroDigest on register
+        vm.startPrank(trader);
+        vm.expectRevert(UnderbookGuard.ZeroCommitment.selector);
+        guard.registerOrderSLA(bytes32(0), SAMPLE_TDX_ROOT, 30);
+
+        vm.expectRevert(UnderbookGuard.ZeroDigest.selector);
+        guard.registerOrderSLA(c, bytes32(0), 30);
+
+        // InvalidSlaWindow below MIN and above MAX
+        vm.expectRevert(
+            abi.encodeWithSelector(UnderbookGuard.InvalidSlaWindow.selector, 29, 30, 30 days)
+        );
+        guard.registerOrderSLA(c, SAMPLE_TDX_ROOT, 29);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(UnderbookGuard.InvalidSlaWindow.selector, 30 days + 1, 30, 30 days)
+        );
+        guard.registerOrderSLA(c, SAMPLE_TDX_ROOT, 30 days + 1);
+
+        // OrderNotFound on resolve before register
+        vm.expectRevert(abi.encodeWithSelector(UnderbookGuard.OrderNotFound.selector, trader, c));
+        guard.confirmSettlement(c, SAMPLE_SETTLE_DIGEST);
+
+        // ZeroDigest on settle, cancel, breach
+        vm.expectRevert(UnderbookGuard.ZeroDigest.selector);
+        guard.confirmSettlement(c, bytes32(0));
+        vm.expectRevert(UnderbookGuard.ZeroDigest.selector);
+        guard.cancelOrderSLA(c, bytes32(0));
+        vm.expectRevert(UnderbookGuard.ZeroDigest.selector);
+        guard.triggerSlaBreach(c, bytes32(0));
+
+        // Register valid order, then verify CommitmentAlreadyExists & getOrderByRecordId
+        bytes32 recId = guard.registerOrderSLA(c, SAMPLE_TDX_ROOT, 60);
+        assertEq(guard.getOrderByRecordId(recId).trader, trader);
+
+        vm.expectRevert(abi.encodeWithSelector(UnderbookGuard.CommitmentAlreadyExists.selector, trader, c));
+        guard.registerOrderSLA(c, SAMPLE_TDX_ROOT, 60);
+        vm.stopPrank();
+
+        // ZeroTrader on *WithSig
+        vm.prank(relayer);
+        vm.expectRevert(UnderbookGuard.ZeroTrader.selector);
+        guard.registerOrderSLAWithSig(address(0), c, SAMPLE_TDX_ROOT, 30, block.timestamp + 60, hex"");
+
+        // verifyPreimage mismatch checks (wrong tdxRoot & nonexistent record)
+        bytes32 salt = keccak256("salt-x");
+        bytes32 od = keccak256("od-x");
+        bytes32 qh = keccak256("qh-x");
+        bytes32 realC = _makeCommitment(trader, salt, od, qh);
+        vm.prank(trader);
+        guard.registerOrderSLA(realC, SAMPLE_TDX_ROOT, 60);
+        (bool badTdx,) = guard.verifyPreimage(trader, realC, salt, od, qh, keccak256("wrong-tdx"));
+        assertFalse(badTdx);
+        (bool badCommit,) = guard.verifyPreimage(trader, keccak256("missing"), salt, od, qh, SAMPLE_TDX_ROOT);
+        assertFalse(badCommit);
     }
 
     function test_PrivacyInvarianceLogsContainZeroPlaintext() public {
@@ -336,6 +404,23 @@ contract UnderbookGuardTest is Test {
         } else {
             guard.triggerSlaBreach(commitment, SAMPLE_BREACH_DIGEST);
             assertEq(uint8(guard.getOrder(trader, commitment).status), uint8(UnderbookGuard.OrderStatus.BREACHED));
+        }
+    }
+
+    function testFuzz_PaginationNeverOverflows(uint8 countSeed, uint256 offset, uint256 limit) public {
+        uint256 count = bound(countSeed, 1, 12);
+        vm.startPrank(trader);
+        for (uint256 i = 0; i < count; i++) {
+            guard.registerOrderSLA(keccak256(abi.encode("fuzz-page", i)), SAMPLE_TDX_ROOT, 30);
+        }
+        vm.stopPrank();
+
+        bytes32[] memory page = guard.getTraderCommitments(trader, offset, limit);
+        if (offset >= count || limit == 0) {
+            assertEq(page.length, 0);
+        } else {
+            uint256 expected = limit < (count - offset) ? limit : (count - offset);
+            assertEq(page.length, expected);
         }
     }
 }

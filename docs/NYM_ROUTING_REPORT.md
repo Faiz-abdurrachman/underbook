@@ -23,7 +23,7 @@
 | 11 | Direct Clearnet Baseline Comparison | `api.ipify.org` (opt-in audit button only) | Browser / CLI | `clearnet` *(audit only)* | **Justified:** Required for Part 2 IP diff; all 6 application hosts stay excluded from CSP `connect-src`. |
 | 12 | External Wallet Extension Broadcast (MetaMask/Rabby) | User wallet extension RPC | Browser Extension | `clearnet` *(out of page control)* | **Justified:** Browser extensions run outside page JS/CSP context (documented per Nym `browser-routing` docs). |
 
-> **Deployed BSC Testnet Contract (`UnderbookGuard.sol`, Chain ID `97`):** [`0x3078B4434F3cf774608EfA676E86f464Cc2A3203`](https://testnet.bscscan.com/address/0x3078B4434F3cf774608EfA676E86f464Cc2A3203) (Sourcify `exact_match`).
+> **Deployed BSC Testnet Contract (`UnderbookGuard.sol`, Chain ID `97`):** [`0x923E265f28a726c9932B92d95F996d05dB60e078`](https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078) (Sourcify `exact_match`).
 
 ---
 

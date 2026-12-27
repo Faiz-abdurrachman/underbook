@@ -348,15 +348,15 @@ export function AppFloatingNav({
                     style={{ backgroundColor: nymDotColor }}
                   />
                   <span className="font-semibold text-[#0F172A]">
-                    <span className="sm:hidden">Nym</span>
+                    <span className="sm:hidden">Private</span>
                     <span className="hidden sm:inline">
                       {tunnel.status === 'ready'
                         ? authResult
-                          ? 'Nym · Shard 201'
-                          : 'Nym Ready'
+                          ? 'Private · Active'
+                          : 'Private · Ready'
                         : tunnel.status === 'failed'
-                          ? 'WSS Blocked'
-                          : 'Warming…'}
+                          ? 'Network Blocked'
+                          : 'Connecting…'}
                     </span>
                   </span>
                   <ChevronDown
@@ -428,7 +428,7 @@ export function AppFloatingNav({
                             <div className="text-[11.5px] text-[#64748B]">
                               {signer
                                 ? 'Authenticates via ERC-191 through Nym.'
-                                : 'Start 1-Click Sandbox or connect wallet.'}
+                                : 'Start 1-Click Demo or connect wallet.'}
                             </div>
                           )}
 
@@ -472,7 +472,7 @@ export function AppFloatingNav({
                   <span className="jelly-badge-accent px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] font-mono-num font-semibold whitespace-nowrap">
                     <span className="md:hidden">{signer.address.slice(0, 6)}…</span>
                     <span className="hidden md:inline">
-                      {signer.mode === 'sandbox' ? 'Sandbox' : 'Wallet'} {signer.address.slice(0, 6)}…
+                      {signer.mode === 'sandbox' ? 'Demo' : 'Wallet'} {signer.address.slice(0, 6)}…
                       {signer.address.slice(-4)}
                     </span>
                   </span>
@@ -481,7 +481,7 @@ export function AppFloatingNav({
                       variant="glass"
                       onClick={() => onLaunchSandbox(true)}
                       className="!px-2.5 !py-1.5 !text-[11.5px]"
-                      title="Generate a fresh ephemeral judge key"
+                      title="Generate a fresh demo key"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                     </JellyButton>
@@ -502,7 +502,7 @@ export function AppFloatingNav({
                     onClick={() => onLaunchSandbox(false)}
                     className="!px-3.5 !py-1.5 !text-xs"
                   >
-                    Sandbox
+                    Try Demo
                   </JellyButton>
                 </div>
               )}

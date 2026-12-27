@@ -60,14 +60,38 @@ const RELAYER_PK = (process.env.SANDBOX_RELAYER_PRIVATE_KEY?.trim() || '') as He
 const DAILY_GAS_CAP_WEI = BigInt(process.env.SANDBOX_RELAYER_DAILY_CAP_WEI || '5000000000000000'); // 0.005 tBNB/day
 const POW_LEADING_ZERO_HEX = Number(process.env.SANDBOX_POW_ZEROS || 3); // 12 bits (~4096 hashes = ~15ms browser, blocks bots)
 const SERVER_HMAC_SECRET =
-  process.env.UNDERBOOK_HMAC_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
+  process.env.UNDERBOOK_HMAC_SECRET?.trim() ||
+  (PARTNER_API_KEY
+    ? crypto.createHmac('sha256', PARTNER_API_KEY).update('underbook-order-hmac-v1').digest('hex')
+    : crypto.randomBytes(32).toString('hex'));
 
 const ALLOWED_ORIGINS = (
-  process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173'
+  process.env.ALLOWED_ORIGINS ||
+  'http://localhost:5173,http://127.0.0.1:5173,https://underbook-beta.vercel.app'
 )
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
+
+const VERIFIED_PREVIEW_ORIGIN_RE =
+  /^https:\/\/underbook(?:-[a-z0-9-]+)?-faizabdurrachman61-5720s-projects\.vercel\.app$/;
+
+function isAllowedOrigin(origin: string): boolean {
+  if (ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(origin)) return true;
+  if (VERIFIED_PREVIEW_ORIGIN_RE.test(origin)) return true;
+  try {
+    const u = new URL(origin);
+    if (u.protocol !== 'https:') return false;
+    return (
+      u.hostname === 'underbook.app' ||
+      u.hostname.endsWith('.underbook.app') ||
+      u.hostname === 'faizzz.web.id' ||
+      u.hostname.endsWith('.faizzz.web.id')
+    );
+  } catch {
+    return false;
+  }
+}
 
 // Stateless HMAC ownership token prevents cross-user IDOR on shared Partner X-API-Key namespace
 function signOrderOwnership(trader: string, orderId: string): string {
@@ -93,11 +117,40 @@ function verifyHashcashPow(trader: string, commitment: string, powNonce: string)
   return hash.startsWith('0'.repeat(POW_LEADING_ZERO_HEX));
 }
 
-// Anti-drain relayer quota tracking (in-memory, zero DB)
+// Privacy-preserving zero-IP sliding window rate limiter for shared Partner API key protection
+const INTENT_RATE_WINDOW_MS = 60_000;
+const MAX_INTENT_CALLS_PER_MIN = Number(process.env.UNDERBOOK_MAX_INTENT_RPM || 40);
+let intentCallTimestamps: number[] = [];
+
+function allowPartnerIntentCall(): boolean {
+  const now = Date.now();
+  intentCallTimestamps = intentCallTimestamps.filter((ts) => now - ts < INTENT_RATE_WINDOW_MS);
+  if (intentCallTimestamps.length >= MAX_INTENT_CALLS_PER_MIN) return false;
+  intentCallTimestamps.push(now);
+  return true;
+}
+
+// Anti-drain relayer quota tracking + async mutex (prevents TOCTOU race & nonce collisions; zero DB)
+const MAX_SANDBOX_TX_GAS = 280_000n;
 let dailyWindowStart = Date.now();
 let dailyGasSpentWei = 0n;
 const relayerRegisterUsed = new Set<string>();
 const relayerBreachUsed = new Set<string>();
+let relayerLockTail: Promise<void> = Promise.resolve();
+
+async function withRelayerLock<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = relayerLockTail;
+  let release!: () => void;
+  relayerLockTail = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
 
 function resetDailyBudgetIfNeeded() {
   if (Date.now() - dailyWindowStart > 24 * 3600_000) {
@@ -163,16 +216,8 @@ app.use(
   '*',
   cors({
     origin: (origin) => {
-      if (!origin) return ALLOWED_ORIGINS[0] || '*';
-      if (ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(origin)) return origin;
-      if (
-        origin.endsWith('.pages.dev') ||
-        origin.endsWith('.vercel.app') ||
-        origin.endsWith('.underbook.app')
-      ) {
-        return origin;
-      }
-      return '';
+      if (!origin) return ALLOWED_ORIGINS[0] || '';
+      return isAllowedOrigin(origin) ? origin : '';
     },
     allowMethods: ['GET', 'POST', 'OPTIONS'],
     allowHeaders: [
@@ -229,6 +274,9 @@ const quoteSchema = z.object({
 });
 
 app.post('/api/intents/quote', async (c) => {
+  if (!allowPartnerIntentCall()) {
+    return c.json({ error: 'Rate limit exceeded; retry in a few seconds.' }, 429);
+  }
   const parsed = quoteSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {
     return c.json({ error: 'Invalid quote request', issues: parsed.error.issues }, 400);
@@ -275,6 +323,9 @@ const createOrderSchema = z.object({
 });
 
 app.post('/api/intents/orders', async (c) => {
+  if (!allowPartnerIntentCall()) {
+    return c.json({ error: 'Rate limit exceeded; retry in a few seconds.' }, 429);
+  }
   if (!PARTNER_API_KEY) {
     return c.json(
       {
@@ -363,7 +414,7 @@ app.post('/api/intents/orders/:id/cancel', async (c) => {
 });
 
 // -----------------------------------------------------------------------------
-// Anti-Drain Capped BSC Testnet EIP-712 Sandbox Relayer (Red-Team Patch #2!)
+// Anti-Drain Capped BSC Testnet EIP-712 Sandbox Relayer (Serialized Mutex + Pre-Flight Gas Cap)
 // -----------------------------------------------------------------------------
 
 const registerSigSchema = z.object({
@@ -377,7 +428,6 @@ const registerSigSchema = z.object({
 });
 
 app.post('/api/sandbox/anchor', async (c) => {
-  resetDailyBudgetIfNeeded();
   if (!bscRelayerWallet || !GUARD_ADDRESS || !isAddress(GUARD_ADDRESS)) {
     return c.json({ error: 'Testnet Sandbox Relayer not configured' }, 503);
   }
@@ -389,48 +439,65 @@ app.post('/api/sandbox/anchor', async (c) => {
   if (!verifyHashcashPow(d.trader, d.orderCommitment, d.powNonce)) {
     return c.json({ error: `Invalid Hashcash PoW (requires ${POW_LEADING_ZERO_HEX} leading hex zeros)` }, 429);
   }
-  if (relayerRegisterUsed.has(traderKey)) {
-    return c.json({ error: 'Sandbox quota: max 1 gasless register per ephemeral key (use own wallet for unlimited)' }, 429);
-  }
-  if (dailyGasSpentWei >= DAILY_GAS_CAP_WEI) {
-    return c.json({ error: 'Daily Sandbox Relayer gas cap reached; inspect pre-seeded verified BscScan orders instead' }, 429);
-  }
 
-  try {
-    const [gasPrice, relayerNonce] = await Promise.all([
-      getReliableBscGasPrice(),
-      bscPublicClient.getTransactionCount({ address: relayerAccount!.address, blockTag: 'latest' }),
-    ]);
-    const { request } = await bscPublicClient.simulateContract({
-      address: GUARD_ADDRESS,
-      abi: UNDERBOOK_GUARD_ABI,
-      functionName: 'registerOrderSLAWithSig',
-      args: [
-        d.trader as Address,
-        d.orderCommitment as Hex,
-        d.tdxCreationRoot as Hex,
-        d.slaWindowSec,
-        BigInt(d.sigDeadline),
-        d.signature as Hex,
-      ],
-      account: relayerAccount!,
-      gasPrice,
-      nonce: relayerNonce,
-    });
-    const txHash = await bscRelayerWallet.writeContract(request);
-    const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
-    dailyGasSpentWei += receipt.gasUsed * receipt.effectiveGasPrice;
-    relayerRegisterUsed.add(traderKey);
+  return withRelayerLock(async () => {
+    resetDailyBudgetIfNeeded();
+    if (relayerRegisterUsed.has(traderKey)) {
+      return c.json({ error: 'Sandbox quota: max 1 gasless register per ephemeral key (use own wallet for unlimited)' }, 429);
+    }
+    if (dailyGasSpentWei >= DAILY_GAS_CAP_WEI) {
+      return c.json({ error: 'Daily Sandbox Relayer gas cap reached; inspect pre-seeded verified BscScan orders instead' }, 429);
+    }
 
-    return c.json({
-      txHash,
-      blockNumber: receipt.blockNumber.toString(),
-      gasUsed: receipt.gasUsed.toString(),
-      explorerUrl: `https://testnet.bscscan.com/tx/${txHash}`,
-    });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
-  }
+    let broadcastStarted = false;
+    try {
+      const [gasPrice, relayerNonce] = await Promise.all([
+        getReliableBscGasPrice(),
+        bscPublicClient.getTransactionCount({ address: relayerAccount!.address, blockTag: 'pending' }),
+      ]);
+      const maxTxCost = MAX_SANDBOX_TX_GAS * gasPrice;
+      if (dailyGasSpentWei + maxTxCost > DAILY_GAS_CAP_WEI) {
+        return c.json({ error: 'Daily Sandbox Relayer gas budget insufficient for transaction' }, 429);
+      }
+
+      const { request } = await bscPublicClient.simulateContract({
+        address: GUARD_ADDRESS,
+        abi: UNDERBOOK_GUARD_ABI,
+        functionName: 'registerOrderSLAWithSig',
+        args: [
+          d.trader as Address,
+          d.orderCommitment as Hex,
+          d.tdxCreationRoot as Hex,
+          d.slaWindowSec,
+          BigInt(d.sigDeadline),
+          d.signature as Hex,
+        ],
+        account: relayerAccount!,
+        gas: MAX_SANDBOX_TX_GAS,
+        gasPrice,
+        nonce: relayerNonce,
+      });
+
+      // Reserve quota atomically right before broadcast (prevents TOCTOU double-spend)
+      relayerRegisterUsed.add(traderKey);
+      broadcastStarted = true;
+      const txHash = await bscRelayerWallet.writeContract(request);
+      const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
+      dailyGasSpentWei += receipt.gasUsed * receipt.effectiveGasPrice;
+
+      return c.json({
+        txHash,
+        blockNumber: receipt.blockNumber.toString(),
+        gasUsed: receipt.gasUsed.toString(),
+        explorerUrl: `https://testnet.bscscan.com/tx/${txHash}`,
+      });
+    } catch (err) {
+      if (!broadcastStarted) {
+        relayerRegisterUsed.delete(traderKey);
+      }
+      return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+    }
+  });
 });
 
 const breachSigSchema = z.object({
@@ -443,7 +510,6 @@ const breachSigSchema = z.object({
 });
 
 app.post('/api/sandbox/breach', async (c) => {
-  resetDailyBudgetIfNeeded();
   if (!bscRelayerWallet || !GUARD_ADDRESS || !isAddress(GUARD_ADDRESS)) {
     return c.json({ error: 'Testnet Sandbox Relayer not configured' }, 503);
   }
@@ -455,47 +521,63 @@ app.post('/api/sandbox/breach', async (c) => {
   if (!verifyHashcashPow(d.trader, d.orderCommitment, d.powNonce)) {
     return c.json({ error: `Invalid Hashcash PoW (requires ${POW_LEADING_ZERO_HEX} leading hex zeros)` }, 429);
   }
-  if (relayerBreachUsed.has(traderKey)) {
-    return c.json({ error: 'Sandbox quota: max 1 gasless breach per ephemeral key' }, 429);
-  }
-  if (dailyGasSpentWei >= DAILY_GAS_CAP_WEI) {
-    return c.json({ error: 'Daily Sandbox Relayer gas cap reached' }, 429);
-  }
 
-  try {
-    const [gasPrice, relayerNonce] = await Promise.all([
-      getReliableBscGasPrice(),
-      bscPublicClient.getTransactionCount({ address: relayerAccount!.address, blockTag: 'latest' }),
-    ]);
-    const { request } = await bscPublicClient.simulateContract({
-      address: GUARD_ADDRESS,
-      abi: UNDERBOOK_GUARD_ABI,
-      functionName: 'triggerSlaBreachWithSig',
-      args: [
-        d.trader as Address,
-        d.orderCommitment as Hex,
-        d.breachEvidenceDigest as Hex,
-        BigInt(d.sigDeadline),
-        d.signature as Hex,
-      ],
-      account: relayerAccount!,
-      gasPrice,
-      nonce: relayerNonce,
-    });
-    const txHash = await bscRelayerWallet.writeContract(request);
-    const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
-    dailyGasSpentWei += receipt.gasUsed * receipt.effectiveGasPrice;
-    relayerBreachUsed.add(traderKey);
+  return withRelayerLock(async () => {
+    resetDailyBudgetIfNeeded();
+    if (relayerBreachUsed.has(traderKey)) {
+      return c.json({ error: 'Sandbox quota: max 1 gasless breach per ephemeral key' }, 429);
+    }
+    if (dailyGasSpentWei >= DAILY_GAS_CAP_WEI) {
+      return c.json({ error: 'Daily Sandbox Relayer gas cap reached' }, 429);
+    }
 
-    return c.json({
-      txHash,
-      blockNumber: receipt.blockNumber.toString(),
-      gasUsed: receipt.gasUsed.toString(),
-      explorerUrl: `https://testnet.bscscan.com/tx/${txHash}`,
-    });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
-  }
+    let broadcastStarted = false;
+    try {
+      const [gasPrice, relayerNonce] = await Promise.all([
+        getReliableBscGasPrice(),
+        bscPublicClient.getTransactionCount({ address: relayerAccount!.address, blockTag: 'pending' }),
+      ]);
+      const maxTxCost = MAX_SANDBOX_TX_GAS * gasPrice;
+      if (dailyGasSpentWei + maxTxCost > DAILY_GAS_CAP_WEI) {
+        return c.json({ error: 'Daily Sandbox Relayer gas budget insufficient for transaction' }, 429);
+      }
+
+      const { request } = await bscPublicClient.simulateContract({
+        address: GUARD_ADDRESS,
+        abi: UNDERBOOK_GUARD_ABI,
+        functionName: 'triggerSlaBreachWithSig',
+        args: [
+          d.trader as Address,
+          d.orderCommitment as Hex,
+          d.breachEvidenceDigest as Hex,
+          BigInt(d.sigDeadline),
+          d.signature as Hex,
+        ],
+        account: relayerAccount!,
+        gas: MAX_SANDBOX_TX_GAS,
+        gasPrice,
+        nonce: relayerNonce,
+      });
+
+      relayerBreachUsed.add(traderKey);
+      broadcastStarted = true;
+      const txHash = await bscRelayerWallet.writeContract(request);
+      const receipt = await bscPublicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
+      dailyGasSpentWei += receipt.gasUsed * receipt.effectiveGasPrice;
+
+      return c.json({
+        txHash,
+        blockNumber: receipt.blockNumber.toString(),
+        gasUsed: receipt.gasUsed.toString(),
+        explorerUrl: `https://testnet.bscscan.com/tx/${txHash}`,
+      });
+    } catch (err) {
+      if (!broadcastStarted) {
+        relayerBreachUsed.delete(traderKey);
+      }
+      return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+    }
+  });
 });
 
 // -----------------------------------------------------------------------------
@@ -530,6 +612,9 @@ const DIAGNOSTIC_READ_TARGETS: Record<string, { url: string; method: 'GET' | 'PO
 };
 
 app.post('/api/relay/diagnostic', async (c) => {
+  if (!allowPartnerIntentCall()) {
+    return c.json({ error: 'Rate limit exceeded; retry in a few seconds.' }, 429);
+  }
   if (c.req.header('X-Underbook-Sandbox-Diagnostic') !== 'acknowledged-server-sees-client-ip') {
     return c.json(
       {
