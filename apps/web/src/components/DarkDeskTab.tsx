@@ -666,7 +666,7 @@ export function DarkDeskTab({
         </p>
 
         {/* Subtle 4-Step Linear Progress Indicator */}
-        <div className="inline-flex items-center gap-1.5 pt-1 text-[11px] font-mono-num">
+        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[11px] font-mono-num">
           {FLOW_STEPS.map((label, idx) => {
             const done = idx < currentStepIdx || (idx === 3 && isBreached);
             const active = idx === currentStepIdx && !isBreached;

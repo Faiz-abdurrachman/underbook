@@ -263,13 +263,13 @@ export default function App() {
         <div className={isMarketing ? 'hidden' : 'min-h-screen flex flex-col'}>
           {/* Dedicated App Navbar (ONLY Trade & Privacy Audit — Zero Overview Tab) */}
           <header className="sticky top-0 z-50 liquid-nav">
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2.5">
-              {/* Left: Brand Logo (Returns to Website /) + App Nav Tabs (Desktop) */}
-              <div className="flex items-center gap-5 shrink-0">
+            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 min-w-0">
+              {/* Left: Brand Logo (Returns to Website /) + App Nav Tabs (Desktop lg+) */}
+              <div className="flex items-center gap-4 xl:gap-5 min-w-0">
                 <button
                   type="button"
                   onClick={() => navigate('landing')}
-                  className="flex items-center gap-2.5 shrink-0 cursor-pointer group focus:outline-none"
+                  className="flex items-center gap-2 sm:gap-2.5 shrink-0 cursor-pointer group focus:outline-none"
                   title="Back to Underbook website"
                 >
                   <motion.span
@@ -279,18 +279,18 @@ export default function App() {
                     <Shield className="w-4 h-4 text-white relative z-10" strokeWidth={2} />
                   </motion.span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.03em] text-[#0F172A]">
+                    <span className="text-[15.5px] sm:text-[17px] font-semibold tracking-[-0.03em] text-[#0F172A]">
                       Underbook
                     </span>
-                    <span className="hidden lg:inline-flex items-center gap-0.5 text-[11px] font-medium text-[#64748B] opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="hidden xl:inline-flex items-center gap-0.5 text-[11px] font-medium text-[#64748B] opacity-0 group-hover:opacity-100 transition-opacity">
                       <ArrowLeft className="w-3 h-3" />
                       Site
                     </span>
                   </div>
                 </button>
 
-                {/* Pure App Navigation (Trade | Privacy Audit) */}
-                <nav className="hidden md:flex" aria-label="App Workspace">
+                {/* Pure App Navigation (Trade | Privacy Audit — inline at lg+ so 768–1023px never clips) */}
+                <nav className="hidden lg:flex shrink-0" aria-label="App Workspace">
                   <LiquidTabBar
                     tabs={APP_TABS}
                     activeId={activeAppTab}
@@ -301,7 +301,7 @@ export default function App() {
               </div>
 
               {/* Right: Unified Nym/Shard Status Popover + Wallet/Sandbox */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <div ref={popoverWrapRef} className="relative">
                   <button
                     type="button"
@@ -312,15 +312,7 @@ export default function App() {
                   >
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
-                      style={{
-                        backgroundColor: nymDotColor,
-                        boxShadow:
-                          tunnel.status === 'ready'
-                            ? '0 0 8px rgba(13, 148, 136, 0.7)'
-                            : tunnel.status === 'failed'
-                              ? '0 0 8px rgba(220, 38, 38, 0.65)'
-                              : 'none',
-                      }}
+                      style={{ backgroundColor: nymDotColor }}
                     />
                     <span className="font-medium text-[#0F172A]">
                       <span className="sm:hidden">Nym</span>
@@ -443,8 +435,8 @@ export default function App() {
                 {signer ? (
                   <div className="flex items-center gap-1.5">
                     <span className="jelly-badge-accent px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] font-mono-num font-medium whitespace-nowrap">
-                      <span className="sm:hidden">{signer.address.slice(0, 6)}…</span>
-                      <span className="hidden sm:inline">
+                      <span className="md:hidden">{signer.address.slice(0, 6)}…</span>
+                      <span className="hidden md:inline">
                         {signer.mode === 'sandbox' ? 'Sandbox' : 'Wallet'} {signer.address.slice(0, 6)}…
                         {signer.address.slice(-4)}
                       </span>
@@ -482,16 +474,18 @@ export default function App() {
               </div>
             </div>
 
-            {/* Mobile App 2-Tab Switcher (<md) */}
-            <div className="md:hidden px-4 pb-2.5">
-              <LiquidTabBar
-                tabs={APP_TABS}
-                activeId={activeAppTab}
-                onChange={(tab) => navigate(tab)}
-                layoutId="mobileAppNavBubble"
-                fullWidth
-                className="w-full"
-              />
+            {/* Compact App 2-Tab Switcher (<lg: mobile, tablet & split-screen laptop) */}
+            <div className="lg:hidden px-4 sm:px-6 pb-2.5">
+              <div className="max-w-[540px] mx-auto">
+                <LiquidTabBar
+                  tabs={APP_TABS}
+                  activeId={activeAppTab}
+                  onChange={(tab) => navigate(tab)}
+                  layoutId="mobileAppNavBubble"
+                  fullWidth
+                  className="w-full"
+                />
+              </div>
             </div>
           </header>
 

@@ -362,10 +362,10 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
               </JellyButton>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 font-mono-num">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono-num">
               <LiquidSubcard className="p-3">
                 <div className="text-[10.5px] text-[#64748B]">Direct IP (Redacted)</div>
-                <div className="text-[15px] font-semibold mt-1 text-[#0F172A]">
+                <div className="text-[15px] font-semibold mt-1 text-[#0F172A] truncate">
                   {ipDiff ? redactIpAddress(ipDiff.directIp) : '—'}
                 </div>
                 <div className="text-[10.5px] mt-0.5 text-[#64748B]">
@@ -375,7 +375,7 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
 
               <LiquidSubcard className="p-3">
                 <div className="text-[10.5px] text-[#64748B]">Nym IPR Exit</div>
-                <div className="text-[15px] font-semibold mt-1 text-[#0B746A]">
+                <div className="text-[15px] font-semibold mt-1 text-[#0B746A] truncate">
                   {ipDiff?.mixnetIp || tunnel.exitIp || 'Warming…'}
                 </div>
                 <div className="text-[10.5px] mt-0.5 text-[#64748B]">
@@ -417,21 +417,21 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
             </div>
 
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5 font-mono-num">
-              <LiquidSubcard className="p-2.5 sm:p-3">
+              <LiquidSubcard className="p-2.5 sm:p-3 min-w-0">
                 <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">Mode</div>
-                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0B746A] whitespace-nowrap">
+                <div className="text-[11px] sm:text-[13.5px] font-semibold mt-1 text-[#0B746A] truncate">
                   {leakState.failClosed ? 'FAIL_CLOSED' : 'OFF'}
                 </div>
               </LiquidSubcard>
-              <LiquidSubcard className="p-2.5 sm:p-3">
+              <LiquidSubcard className="p-2.5 sm:p-3 min-w-0">
                 <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">CSP Scope</div>
-                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A] whitespace-nowrap">
+                <div className="text-[11px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A] truncate">
                   6 Hosts
                 </div>
               </LiquidSubcard>
-              <LiquidSubcard className="p-2.5 sm:p-3">
+              <LiquidSubcard className="p-2.5 sm:p-3 min-w-0">
                 <div className="text-[10px] sm:text-[10.5px] text-[#64748B]">Blocked</div>
-                <div className="text-[11.5px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A]">
+                <div className="text-[11px] sm:text-[13.5px] font-semibold mt-1 text-[#0F172A]">
                   <RollingNumber value={blockedCount} />
                 </div>
               </LiquidSubcard>
@@ -451,7 +451,7 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
 
       {/* UNIFIED TABBED PROOF LEDGER (Live 4-Flow Test | 12/12 Coverage) */}
       <LiquidCard className="overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
           <LiquidTabBar
             tabs={PROOF_TABS}
             activeId={proofTab}
@@ -480,104 +480,185 @@ ${FLOW_COVERAGE_TABLE.map((r) => `| ${r.flow} | \`${r.host}\` | ${r.runtime} | *
         </div>
 
         {proofTab === 'flows' ? (
-          <div className="overflow-x-auto px-5 py-2">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/75 text-[#64748B]">
-                  <th className="py-2.5 pr-4 font-medium">Flow</th>
-                  <th className="py-2.5 pr-4 font-medium">Host</th>
-                  <th className="py-2.5 pr-4 font-medium w-44">Mixnet RTT</th>
-                  <th className="py-2.5 font-medium">Live Output</th>
-                </tr>
-              </thead>
-              <tbody className="font-mono-num divide-y divide-white/60">
-                {flows.map((f) => {
-                  const pct =
-                    f.mixMs != null ? Math.max(8, Math.min(100, Math.round((f.mixMs / maxFlowMs) * 100))) : 0;
-                  return (
-                    <tr key={f.id} className="hover:bg-white/55 transition-colors">
-                      <td className="py-2.5 pr-4 font-sans font-medium text-[#0F172A]">{f.label}</td>
-                      <td className="py-2.5 pr-4 text-[11px] text-[#475569]">{f.host}</td>
-                      <td className="py-2.5 pr-4">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-2 flex-1 rounded-full overflow-hidden bg-slate-200/70">
-                            {f.mixMs != null && (
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${pct}%` }}
-                                transition={JELLY_GENTLE}
-                                className="h-full rounded-full"
-                                style={{
-                                  background:
-                                    f.status === 'ok'
-                                      ? 'linear-gradient(90deg, #2563EB, #0D9488)'
-                                      : f.status === 'err'
-                                        ? '#DC2626'
-                                        : '#94A3B8',
-                                }}
-                              />
-                            )}
+          <>
+            {/* Mobile & Narrow Stacked Flow Cards (<md) — Zero Horizontal Clipping */}
+            <div className="md:hidden divide-y divide-white/75 p-4 space-y-3">
+              {flows.map((f) => {
+                const pct =
+                  f.mixMs != null ? Math.max(8, Math.min(100, Math.round((f.mixMs / maxFlowMs) * 100))) : 0;
+                return (
+                  <div key={f.id} className="pt-3 first:pt-0 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-[#0F172A]">{f.label}</div>
+                        <div className="font-mono-num text-[11px] text-[#64748B] truncate">{f.host}</div>
+                      </div>
+                      <span className="font-mono-num text-xs font-semibold text-[#0F172A] shrink-0">
+                        {f.mixMs != null ? `${f.mixMs} ms` : '—'}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full overflow-hidden bg-slate-200/75">
+                      {f.mixMs != null && (
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${pct}%` }}
+                          transition={JELLY_GENTLE}
+                          className="h-full rounded-full"
+                          style={{
+                            background:
+                              f.status === 'ok'
+                                ? 'linear-gradient(90deg, #2563EB, #0D9488)'
+                                : f.status === 'err'
+                                  ? '#DC2626'
+                                  : '#94A3B8',
+                          }}
+                        />
+                      )}
+                    </div>
+                    <div
+                      className="font-mono-num text-[11.5px] inline-flex items-center gap-1.5 break-all"
+                      style={{
+                        color:
+                          f.status === 'ok'
+                            ? '#0B746A'
+                            : f.status === 'err'
+                              ? '#DC2626'
+                              : '#64748B',
+                      }}
+                    >
+                      {f.status === 'ok' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                      <span>{f.output}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Hairline Table (md+) */}
+            <div className="hidden md:block px-5 py-2">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/75 text-[#64748B]">
+                    <th className="py-2.5 pr-4 font-medium">Flow</th>
+                    <th className="py-2.5 pr-4 font-medium">Host</th>
+                    <th className="py-2.5 pr-4 font-medium w-44">Mixnet RTT</th>
+                    <th className="py-2.5 font-medium">Live Output</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono-num divide-y divide-white/60">
+                  {flows.map((f) => {
+                    const pct =
+                      f.mixMs != null ? Math.max(8, Math.min(100, Math.round((f.mixMs / maxFlowMs) * 100))) : 0;
+                    return (
+                      <tr key={f.id} className="hover:bg-white/55 transition-colors">
+                        <td className="py-2.5 pr-4 font-sans font-medium text-[#0F172A]">{f.label}</td>
+                        <td className="py-2.5 pr-4 text-[11px] text-[#475569]">{f.host}</td>
+                        <td className="py-2.5 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="h-2 flex-1 rounded-full overflow-hidden bg-slate-200/70">
+                              {f.mixMs != null && (
+                                <motion.div
+                                  initial={{ width: 0 }}
+                                  animate={{ width: `${pct}%` }}
+                                  transition={JELLY_GENTLE}
+                                  className="h-full rounded-full"
+                                  style={{
+                                    background:
+                                      f.status === 'ok'
+                                        ? 'linear-gradient(90deg, #2563EB, #0D9488)'
+                                        : f.status === 'err'
+                                          ? '#DC2626'
+                                          : '#94A3B8',
+                                  }}
+                                />
+                              )}
+                            </div>
+                            <span className="w-16 text-right font-semibold text-[#0F172A]">
+                              {f.mixMs != null ? `${f.mixMs} ms` : '—'}
+                            </span>
                           </div>
-                          <span className="w-16 text-right font-semibold text-[#0F172A]">
-                            {f.mixMs != null ? `${f.mixMs} ms` : '—'}
+                        </td>
+                        <td
+                          className="py-2.5"
+                          style={{
+                            color:
+                              f.status === 'ok'
+                                ? '#0B746A'
+                                : f.status === 'err'
+                                  ? '#DC2626'
+                                  : '#64748B',
+                          }}
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            {f.status === 'ok' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                            {f.output}
                           </span>
-                        </div>
-                      </td>
-                      <td
-                        className="py-2.5"
-                        style={{
-                          color:
-                            f.status === 'ok'
-                              ? '#0B746A'
-                              : f.status === 'err'
-                                ? '#DC2626'
-                                : '#64748B',
-                        }}
-                      >
-                        <span className="inline-flex items-center gap-1.5">
-                          {f.status === 'ok' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
-                          {f.output}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Mobile & Narrow Stacked Coverage Cards (<md) — Zero Horizontal Clipping */}
+            <div className="md:hidden divide-y divide-white/75 p-4 space-y-3">
+              {filteredCoverage.map((row) => (
+                <div key={row.flow} className="pt-3 first:pt-0 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[#0F172A]">{row.flow}</span>
+                    <span
+                      className={`shrink-0 px-2.5 py-0.5 rounded-full font-mono-num text-[10.5px] font-semibold ${
+                        row.route === 'mixnet' ? 'jelly-badge-mint' : 'jelly-btn-glass text-[#475569]'
+                      }`}
+                    >
+                      {row.route}
+                    </span>
+                  </div>
+                  <div className="font-mono-num text-[11px] text-[#475569] break-all">
+                    {row.host} · {row.runtime}
+                  </div>
+                  <p className="text-[12px] text-[#64748B] leading-relaxed">{row.reason}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Hairline Coverage Table (md+) */}
+            <div className="hidden md:block px-5 py-2">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/75 text-[#64748B]">
+                    <th className="py-2.5 pr-4 font-medium">Flow</th>
+                    <th className="py-2.5 pr-4 font-medium">Host</th>
+                    <th className="py-2.5 pr-4 font-medium">Runtime</th>
+                    <th className="py-2.5 pr-4 font-medium">Transport</th>
+                    <th className="py-2.5 font-medium">Reason</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/60">
+                  {filteredCoverage.map((row) => (
+                    <tr key={row.flow} className="hover:bg-white/55 transition-colors">
+                      <td className="py-2.5 pr-4 font-medium text-[#0F172A]">{row.flow}</td>
+                      <td className="py-2.5 pr-4 font-mono-num text-[11px] text-[#475569]">{row.host}</td>
+                      <td className="py-2.5 pr-4 text-[#475569]">{row.runtime}</td>
+                      <td className="py-2.5 pr-4 font-mono-num">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
+                            row.route === 'mixnet' ? 'jelly-badge-mint' : 'jelly-btn-glass text-[#475569]'
+                          }`}
+                        >
+                          {row.route}
                         </span>
                       </td>
+                      <td className="py-2.5 text-[#475569]">{row.reason}</td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="overflow-x-auto px-5 py-2">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/75 text-[#64748B]">
-                  <th className="py-2.5 pr-4 font-medium">Flow</th>
-                  <th className="py-2.5 pr-4 font-medium">Host</th>
-                  <th className="py-2.5 pr-4 font-medium">Runtime</th>
-                  <th className="py-2.5 pr-4 font-medium">Transport</th>
-                  <th className="py-2.5 font-medium">Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/60">
-                {filteredCoverage.map((row) => (
-                  <tr key={row.flow} className="hover:bg-white/55 transition-colors">
-                    <td className="py-2.5 pr-4 font-medium text-[#0F172A]">{row.flow}</td>
-                    <td className="py-2.5 pr-4 font-mono-num text-[11px] text-[#475569]">{row.host}</td>
-                    <td className="py-2.5 pr-4 text-[#475569]">{row.runtime}</td>
-                    <td className="py-2.5 pr-4 font-mono-num">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${
-                          row.route === 'mixnet' ? 'jelly-badge-mint' : 'jelly-btn-glass text-[#475569]'
-                        }`}
-                      >
-                        {row.route}
-                      </span>
-                    </td>
-                    <td className="py-2.5 text-[#475569]">{row.reason}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </LiquidCard>
     </div>

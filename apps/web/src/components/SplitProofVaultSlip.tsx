@@ -300,10 +300,10 @@ export function SplitProofPlate({
           className="obsidian-liquid-glass relative w-full overflow-hidden"
           style={{ minHeight: 304 }}
         >
-          {/* Embossed Guilloché Filigree */}
+          {/* Subtle Engraved Filigree */}
           <svg
             aria-hidden="true"
-            className="pointer-events-none absolute -top-10 -right-10 w-52 h-52 opacity-[0.1] z-0"
+            className="pointer-events-none absolute top-0 right-0 w-44 h-44 opacity-[0.08] z-0"
             viewBox="0 0 200 200"
             fill="none"
           >

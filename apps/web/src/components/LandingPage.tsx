@@ -164,10 +164,10 @@ export function LandingPage({
             transition={JELLY_GENTLE}
             className="overflow-hidden bg-[#0B1222] text-[#E2E8F0] border-b border-white/10"
           >
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-2 flex items-center justify-between gap-3 text-[11.5px] sm:text-xs">
+            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 text-[11.5px] sm:text-xs">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#34D399] shrink-0" />
-                <span className="truncate">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#0D9488] shrink-0" />
+                <span className="text-[#E2E8F0]">
                   Live on BSC Testnet 97 · NEAR Confidential Intents + Nym 3-Hop Mixnet
                 </span>
                 <button
@@ -193,7 +193,7 @@ export function LandingPage({
 
       {/* PURE PROTOCOL MARKETING NAVBAR (Zero App Tabs, Zero Wallet/Nym Clutter — ala lido.fi) */}
       <header className="sticky top-0 z-50 liquid-nav">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-[72px] flex items-center justify-between gap-4">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4 min-w-0">
           {/* Left: Brand Logo */}
           <button
             type="button"
@@ -206,38 +206,38 @@ export function LandingPage({
             >
               <Shield className="w-4 h-4 text-white relative z-10" strokeWidth={2} />
             </motion.span>
-            <span className="text-[18px] font-semibold tracking-[-0.03em] text-[#0F172A]">
+            <span className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.03em] text-[#0F172A]">
               Underbook
             </span>
           </button>
 
-          {/* Center: Clean Editorial Anchor Links (Desktop) */}
-          <nav className="hidden md:flex items-center gap-7 text-[13.5px] font-medium text-[#475569]" aria-label="Website Navigation">
+          {/* Center: Clean Editorial Anchor Links (Desktop lg+) */}
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-[13.5px] font-medium text-[#475569]" aria-label="Website Navigation">
             <button
               type="button"
               onClick={() => scrollToSection('why')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer"
+              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
             >
               Why Underbook
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('how-it-works')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer"
+              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
             >
               How it works
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('security')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer"
+              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
             >
               Security
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('faq')}
-              className="hover:text-[#0F172A] transition-colors cursor-pointer"
+              className="hover:text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap"
             >
               FAQ
             </button>
@@ -245,7 +245,7 @@ export function LandingPage({
               href={GITHUB_REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 hover:text-[#0F172A] transition-colors"
+              className="inline-flex items-center gap-1 hover:text-[#0F172A] transition-colors whitespace-nowrap"
             >
               GitHub
               <ExternalLink className="w-3 h-3 opacity-65" />
@@ -253,7 +253,7 @@ export function LandingPage({
           </nav>
 
           {/* Right: Single Sculptural Launch App CTA */}
-          <JellyButton variant="dark" onClick={onLaunchApp} className="!px-5 !py-2.5 !text-[13px]">
+          <JellyButton variant="dark" onClick={onLaunchApp} className="!px-4 sm:!px-5 !py-2 sm:!py-2.5 !text-[13px]">
             <span>Launch App</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </JellyButton>
@@ -351,7 +351,7 @@ export function LandingPage({
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...JELLY_GENTLE, delay: 0.06 }}
-            className="lg:col-span-6"
+            className="lg:col-span-6 min-w-0"
           >
             <SplitProofPlate
               side="BUY"
@@ -402,37 +402,69 @@ export function LandingPage({
             })}
           </div>
 
-          {/* Crisp 3-Column Comparison Matrix */}
+          {/* Crisp 3-Column Comparison Matrix (Responsive Cards on <sm, Table on sm+) */}
           <LiquidCard className="overflow-hidden">
-            <div className="overflow-x-auto px-5 sm:px-7 py-4">
+            {/* Mobile Stacked Comparison (<sm) */}
+            <div className="sm:hidden divide-y divide-white/75 p-4 space-y-3">
+              {COMPARISON_ROWS.map((row) => (
+                <div key={row.feature} className="pt-3 first:pt-0 space-y-2">
+                  <div className="text-[13px] font-medium text-[#0F172A]">{row.feature}</div>
+                  <div className="grid grid-cols-3 gap-2 text-[11px] font-mono-num">
+                    <div className="liquid-subcard px-2 py-1.5 flex items-center justify-between">
+                      <span className="text-[#64748B]">DEX</span>
+                      {row.dex ? (
+                        <Check className="w-3.5 h-3.5 text-[#0D9488]" />
+                      ) : (
+                        <X className="w-3.5 h-3.5 text-[#94A3B8]" />
+                      )}
+                    </div>
+                    <div className="liquid-subcard px-2 py-1.5 flex items-center justify-between">
+                      <span className="text-[#64748B]">NEAR</span>
+                      {row.rawNear ? (
+                        <Check className="w-3.5 h-3.5 text-[#0D9488]" />
+                      ) : (
+                        <X className="w-3.5 h-3.5 text-[#94A3B8]" />
+                      )}
+                    </div>
+                    <div className="jelly-badge-mint rounded-[14px] px-2 py-1.5 flex items-center justify-between font-semibold">
+                      <span>Underbook</span>
+                      <Check className="w-3.5 h-3.5" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop & Tablet Comparison Table (sm+) */}
+            <div className="hidden sm:block px-5 sm:px-7 py-4">
               <table className="w-full text-[13px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-white/80 text-[#64748B]">
                     <th className="py-3 pr-4 font-medium">Protection Layer</th>
-                    <th className="py-3 px-4 font-medium text-center whitespace-nowrap">Public DEX</th>
-                    <th className="py-3 px-4 font-medium text-center whitespace-nowrap">Raw NEAR Shard</th>
-                    <th className="py-3 pl-4 font-semibold text-center text-[#1D4ED8] whitespace-nowrap">Underbook</th>
+                    <th className="py-3 px-3 md:px-4 font-medium text-center whitespace-nowrap">Public DEX</th>
+                    <th className="py-3 px-3 md:px-4 font-medium text-center whitespace-nowrap">Raw NEAR Shard</th>
+                    <th className="py-3 pl-3 md:pl-4 font-semibold text-center text-[#1D4ED8] whitespace-nowrap">Underbook</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/65">
                   {COMPARISON_ROWS.map((row) => (
                     <tr key={row.feature} className="hover:bg-white/45 transition-colors">
                       <td className="py-3.5 pr-4 font-medium text-[#0F172A]">{row.feature}</td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-3 md:px-4 text-center">
                         {row.dex ? (
                           <Check className="w-4 h-4 text-[#0D9488] mx-auto" />
                         ) : (
                           <X className="w-4 h-4 text-[#94A3B8] mx-auto" />
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-3 md:px-4 text-center">
                         {row.rawNear ? (
                           <Check className="w-4 h-4 text-[#0D9488] mx-auto" />
                         ) : (
                           <X className="w-4 h-4 text-[#94A3B8] mx-auto" />
                         )}
                       </td>
-                      <td className="py-3.5 pl-4 text-center">
+                      <td className="py-3.5 pl-3 md:pl-4 text-center">
                         <span className="inline-flex items-center justify-center w-6 h-6 rounded-full jelly-badge-mint">
                           <Check className="w-3.5 h-3.5" />
                         </span>
