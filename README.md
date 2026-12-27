@@ -44,7 +44,7 @@ BSC upgraded to ~750ms blocks and Goodwill Alliance, cutting mempool sandwich at
 3. Toggle **`Direct Swap`** vs **`Private Limit`** to observe the deterministic **NEAR ToS §7.1 Privacy Score** jump from `75/100` to `100/100 Private`.
 4. Click **`Get Live Price`** to verify a live Ed25519 quote signature (`verifyQuoteSignature() === true`) alongside the live Intel TDX Witness Log checkpoint (`TDX #22,282+`).
 5. Click **`Lock Private Order (30s)`** to anchor one blinded `bytes32` commitment on **BSC Testnet `97`**, inspect the **Split-Proof Receipt** (`Public: 0 bytes leaked` vs `Private: BUY 0.20 BNB @ 450 USDT`), wait 30 seconds, click **`Report Missed Payout`** (sandbox replay of Dec 2026 `t/42926`), and click **`Download Claim Proof (.json)`**.
-6. Switch to **`Privacy Audit` (`/audit`)** to run **`Test Clearnet Block`** (`FAIL_CLOSED`, `0 B` leaked), **`IP Mask Check`** (Clearnet vs live EU Nym Exit IP), **`Run 4 Live Flows`** (`12/12 Coverage`), and **`Download Report (.md)`**.
+6. Switch to **`Privacy Audit` (`/audit`)** to run **`Test Clearnet Block`** (`FAIL_CLOSED`, `0 B` leaked), **`IP Mask Check`** (Clearnet vs live EU Nym Exit IP), **`Run 4 Live Flows`** (`13/13 Coverage`), and **`Download Report (.md)`**.
 
 ---
 

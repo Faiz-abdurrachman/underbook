@@ -1,14 +1,13 @@
 /**
- * Modular chain & verified 1Click asset catalog.
+ * Chain & verified 1Click asset catalog for BNB Chain.
  *
- * v1 (BNB Privacy Hackathon): BNB Chain (BSC Mainnet 1Click liquidity + BSC Testnet 97 UnderbookGuard).
- * v2 (#15 Arbitrum Open House Sao Paulo, $100K USDG): Arbitrum One + Robinhood Chain USDG (same core, config swap).
+ * BNB Smart Chain 1Click liquidity + BSC Testnet 97 UnderbookGuard (ready for BSC Mainnet 56 & opBNB).
  */
 
 export interface CuratedPairConfig {
   id: string;
   label: string;
-  chainKey: 'bsc' | 'arb-hood';
+  chainKey: 'bsc';
   baseSymbol: string;
   quoteSymbol: string;
   baseAssetId: string;
@@ -39,22 +38,6 @@ export const CURATED_PAIRS: readonly CuratedPairConfig[] = [
     defaultLimitPriceHuman: '450',
     permissionless: true,
     activeInV1: true,
-  },
-  {
-    id: 'arb-usdc-usdg',
-    label: 'Arbitrum USDC / Robinhood USDG (v2 Preview)',
-    chainKey: 'arb-hood',
-    baseSymbol: 'USDC',
-    quoteSymbol: 'USDG',
-    baseAssetId: 'nep141:arb-0xaf88d065e77c8cc2239327c5edb3a432268e5831.omft.near',
-    quoteAssetId: 'nep141:hood-usdg.omdep.near',
-    baseDecimals: 6,
-    quoteDecimals: 6,
-    defaultQuoteAmountHuman: '100',
-    defaultBaseQuantityHuman: '100',
-    defaultLimitPriceHuman: '1.00',
-    permissionless: true,
-    activeInV1: false,
   },
 ] as const;
 

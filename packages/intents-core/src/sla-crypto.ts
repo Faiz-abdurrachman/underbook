@@ -26,7 +26,7 @@ export interface OrderPreimageFields {
 export interface DisputeEvidenceBundle {
   schema: 'underbook.sla-dispute.v1';
   generatedAt: string;
-  mode: 'LIVE_ORDER_AND_CONTRACT' | 'SANDBOX_DEC2026_REPLAY';
+  mode: 'LIVE_ORDER_AND_CONTRACT' | 'LIVE_BSC97_SANDBOX_BREACH_REPLAY' | 'SANDBOX_DEC2026_REPLAY';
   referenceIncident?: {
     source: string;
     summary: string;

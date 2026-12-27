@@ -70,10 +70,12 @@ function loadHolidayPreference(): boolean {
   try {
     const saved = window.localStorage.getItem(HOLIDAY_STORAGE_KEY);
     if (saved === 'off') return false;
+    if (saved === 'on') return true;
   } catch {
     // Ignore storage access restrictions
   }
-  return true;
+  const now = new Date();
+  return now.getMonth() === 11 && now.getDate() >= 20;
 }
 
 export default function App() {

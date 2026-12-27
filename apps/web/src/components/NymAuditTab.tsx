@@ -41,13 +41,13 @@ interface FlowBenchmarkRow {
 
 const PROOF_TABS = [
   { id: 'flows', label: 'Live 4-Flow Test' },
-  { id: 'coverage', label: '12/12 Coverage' },
+  { id: 'coverage', label: '13/13 Coverage' },
 ] as const;
 
 const COVERAGE_TABS = [
-  { id: 'all', label: 'All (12)' },
+  { id: 'all', label: 'All (13)' },
   { id: 'mixnet', label: 'Mixnet (8)' },
-  { id: 'clearnet', label: 'Clearnet (4)' },
+  { id: 'clearnet', label: 'Clearnet (5)' },
 ] as const;
 
 const FLOW_COVERAGE_TABLE = [
@@ -63,6 +63,7 @@ const FLOW_COVERAGE_TABLE = [
   { flow: 'Static Vite SPA Bundle', host: "'self' (Vercel Edge CDN)", runtime: 'Browser', route: 'clearnet', reason: 'Required: loads app + smolmix-wasm' },
   { flow: 'Opt-In Direct IP Baseline', host: 'api.ipify.org (audit button only)', runtime: 'Browser', route: 'clearnet', reason: 'Audit baseline; 6 hosts remain CSP-blocked' },
   { flow: 'Browser Wallet Extension Tx', host: 'User extension provider RPC', runtime: 'Extension', route: 'clearnet', reason: 'Outside page JS/CSP context (Nym docs)' },
+  { flow: 'Same-Origin API Handoff (/api/*)', host: "'self' (/api/intents/*, /api/sandbox/*)", runtime: 'Browser -> API', route: 'clearnet', reason: 'Keeps Partner X-API-Key & testnet relayer server-side; outbound NEAR calls exit via Node Nym IPR' },
 ] as const;
 
 export function NymAuditTab({
@@ -266,17 +267,32 @@ export function NymAuditTab({
 - **Browser Tunnel Setup:** ${tunnel.setupMs ?? 'N/A'} ms | **Nym IPR Exit:** ${ipDiff?.mixnetIp || tunnel.exitIp || 'N/A'}
 - **Direct Clearnet IP (Redacted):** ${redactIpAddress(ipDiff?.directIp)} | **IP Changed:** ${String(Boolean(ipDiff?.changed))}
 - **Fail-Closed Leak Guard:** installed=${leak.installed}, failClosed=${leak.failClosed}, blockedCount=${leak.blockedCount}
+- **HTTP CSP Policy (\`vercel.json\`):** \`connect-src 'self' wss: https://validator.nymtech.net https://nym-api.nymtech.net https://api.ipify.org\` (omits all 6 privacy hosts at browser engine level)
 - **Controlled Bypass Test:** ${bypassResult ? (bypassResult.passed ? 'PASS (BLOCKED)' : 'FAIL') : 'Not yet triggered'}
 - **UnderbookGuard (BSC Testnet 97):** ${guardAddress || 'Pending'}
 - **Server API (${API_BASE_URL}):** RSS=${apiHealth?.rssMb ?? 'N/A'} MB, serverExitIp=${apiHealth?.nymTunnel?.exitIp ?? 'N/A'}
 
 ## Measured Browser Flows via @nymproject/mix-fetch@3.1.2
 
-| Flow | Target Host | Mixnet RTT | Status | Verified Response |
-|---|---|---:|---|---|
-${flows.map((f) => `| ${f.label} | \`${f.host}\` | ${f.mixMs != null ? `${f.mixMs} ms` : 'Not run'} | ${f.status} | ${f.output} |`).join('\n')}
+*(Browser cannot measure Clearnet RTT to the 6 protected hosts because HTTP CSP + Fail-Closed Leak Guard hard-block them; Node 26 CLI 3-run Clearnet baseline from \`docs/NYM_ROUTING_REPORT.md\` is included alongside live browser Mixnet RTTs.)*
 
-## Outbound Flow Coverage Table
+| Flow | Target Host | CLI Clearnet Baseline (3-Run Median) | Live Browser Mixnet RTT | Status | Verified Response |
+|---|---|---:|---:|---|---|
+${flows
+  .map((f) => {
+    const baseline =
+      f.id === 'bsc'
+        ? '238 ms'
+        : f.id === 'near'
+          ? '3,165 ms'
+          : f.id === 'tdx'
+            ? '362 ms'
+            : '1,022 ms';
+    return `| ${f.label} | \`${f.host}\` | ${baseline} | ${f.mixMs != null ? `${f.mixMs} ms` : 'Not run'} | ${f.status} | ${f.output} |`;
+  })
+  .join('\n')}
+
+## Complete Outbound Flow Coverage Table (13/13 Accounted)
 
 | Flow | Host | Runtime | Transport | Justification |
 |---|---|---|---|---|

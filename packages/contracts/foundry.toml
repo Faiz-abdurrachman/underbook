@@ -18,5 +18,5 @@ depth = 100
 [rpc_endpoints]
 bsc_testnet = "https://bsc-testnet-rpc.publicnode.com"
 bsc_testnet_fallback = "https://bsc-testnet.drpc.org"
-arbitrum_sepolia = "https://arbitrum-sepolia-rpc.publicnode.com"
-arbitrum = "https://arbitrum-one-rpc.publicnode.com"
+bsc_mainnet = "https://bsc-rpc.publicnode.com"
+opbnb_mainnet = "https://opbnb-rpc.publicnode.com"

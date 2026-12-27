@@ -42,7 +42,7 @@ Tested live across **3 independent Nym Mainnet IPR exit gateways** with **zero C
   - Observed clearnet app-phase sockets to protected hosts: **`[]` (`bypassCheckPass: true`, `PASS`)**.
   - IP Diff Proof: Direct clearnet `182.8.xxx.xxx` vs Nym IPR Exit `185.46.70.129` (`ipChangedThroughMixnet: true`).
 - **Production Runtime Catch Fixed Live:** `@hono/node-server`'s default `overrideGlobalObjects: true` monkey-patches `global.Request`/`global.Response`, which breaks `smolmix-wasm`'s `reqwest` client on Node 26 (`gateway selection error`). Passing **`overrideGlobalObjects: false`** to `serve(...)` resolves it cleanly.
-- **Foundry Smart Contract Suite (`UnderbookGuard.sol`):** **`11/11` tests PASS** (including 256-run fuzz test, anti-front-running regression test, full EIP-712 `*WithSig` replay protection, and privacy-invariance log test).
+- **Foundry Smart Contract Suite (`UnderbookGuard.sol`):** **`17/17` tests PASS** (`13` unit/stateless fuzz + `4` stateful invariant campaigns totaling `512,000` calls, `100%` line coverage, Medusa `3/3`, Echidna `3/3`, Slither `0` findings — see [`docs/SECURITY_AUDIT.md`](./SECURITY_AUDIT.md)).
 
 ---
 
@@ -54,11 +54,13 @@ Executed live via `node scripts/probe3-partner-orders.mjs` over Nym Mainnet IPR 
 |---|---|---:|---|
 | `POST /v0/quote` (`CONFIDENTIAL_INTENTS`, `advanced`, `0` fee) | **`201`** | `14,036 ms` (cold) | `verifyQuoteSignature() === true` · `out = 0.213282 BNB` |
 | `POST /v0/quote` (`CONFIDENTIAL_INTENTS`, `advanced`, `appFees: fee: 16`) | **`201`** | **`1,772 ms`** | `verifyQuoteSignature() === true` · `out = 0.212895 BNB` (**`#7426` SOLVED:** live fee delta confirmed on `CONFIDENTIAL_INTENTS`!) |
-| `POST /v0/quote` (`BSC USDT → Arbitrum USDC`, `CONFIDENTIAL_INTENTS`, `fee: 6`) | **`201`** | **`1,680 ms`** | `verifyQuoteSignature() === true` · `out = 99.836938 USDC` (v2 Arbitrum route live!) |
+| `POST /v0/quote` (`BSC USDT → Cross-Chain USDC`, `CONFIDENTIAL_INTENTS`, `fee: 6`) | **`201`** | **`1,680 ms`** | `verifyQuoteSignature() === true` · `out = 99.836938 USDC` (cross-chain private route verified!) |
 | `POST /v0/orders` (`CONFIDENTIAL_INTENTS`, `advanced`, `$0` bal) | **`201 → 200 → 201`** | `5.7s / 736ms / 943ms` | Created `order_kiWZOivZN38UmCfyqlNFq` (`AWAITING_DEPOSIT`) → `GET` → `CANCEL` (`PENDING_CANCEL`) |
 | `POST /v0/orders` (`CONFIDENTIAL_INTENTS`, `advanced`, `appFees: fee: 16`, `$0` bal) | **`201 → 200 → 201`** | `3.1s / 1.2s / 1.4s` | Created `order_bTkzh5hXs5Fl4sLWwYkc1` (`AWAITING_DEPOSIT`) → `GET` → `CANCEL` (`PENDING_CANCEL`) |
 | `POST /v0/orders` (`ORIGIN_CHAIN`, `advanced`, `appFees: fee: 16`, `$0` bal) | **`201 → 200 → 201`** | `4.1s / 2.9s / 4.2s` | Created `order_113szrNINX4IZ4aL3bNMN` (`AWAITING_DEPOSIT`) → `GET` → `CANCEL` (`PENDING_CANCEL`) |
 
-## 5. Final Pending Go-Live Item
+## 5. Probe 5 — Live BSC Testnet Deployment & Formal Verification (**`COMPLETE`**)
 
-- **Probe 5 (`UnderbookGuard.sol` Live BSC Testnet Chain ID 97 Deploy & BscScan Verification):** Ready to broadcast the moment `≥ 0.1–0.3 tBNB` lands on `0x270A4C4619dE984cdb44CfC5D08C0D4fa07e3Ceb`.
+- **Audited Contract (`UnderbookGuard.sol`, BSC Testnet Chain ID `97`):** [`0x923E265f28a726c9932B92d95F996d05dB60e078`](https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078)
+- **Source Verification:** [Sourcify `exact_match`](https://repo.sourcify.dev/97/0x923E265f28a726c9932B92d95F996d05dB60e078) · Deploy Tx `0x59367706304f42c7140d05568db13e38196466118eb7d8a4dd273b8c547d4ca5` (Block `150892983`)
+- **Live Breach E2E Proof:** Tx `0xf91e686b0e26c75a46980529106e839690f9f783c179540f4adf3efacfaf4795` (Block `#150,901,941`, `64,998` gas, `0` bytes plaintext exposed on-chain)

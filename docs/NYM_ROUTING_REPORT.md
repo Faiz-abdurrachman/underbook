@@ -22,6 +22,7 @@
 | 10 | Static Vite SPA Assets (HTML/JS/CSS/WASM) | `'self'` (Vercel Global Edge CDN) | Browser | `clearnet` *(mandatory)* | **Justified:** Browser must fetch app bundle before the WASM tunnel exists. |
 | 11 | Direct Clearnet Baseline Comparison | `api.ipify.org` (opt-in audit button only) | Browser / CLI | `clearnet` *(audit only)* | **Justified:** Required for Part 2 IP diff; all 6 application hosts stay excluded from CSP `connect-src`. |
 | 12 | External Wallet Extension Broadcast (MetaMask/Rabby) | User wallet extension RPC | Browser Extension | `clearnet` *(out of page control)* | **Justified:** Browser extensions run outside page JS/CSP context (documented per Nym `browser-routing` docs). |
+| 13 | Same-Origin API Handoff (`/api/intents/*`, `/api/sandbox/*`) | `'self'` (`underbook.faizzz.web.id/api/*`) | Browser → Vercel API | `clearnet` *(same-origin)* | **Justified:** Partner `X-API-Key` & gasless testnet relayer stay server-side; outbound NEAR calls from `/api/*` still exit via Node `@nymproject/mix-fetch` IPR. |
 
 > **Deployed BSC Testnet Contract (`UnderbookGuard.sol`, Chain ID `97`):** [`0x923E265f28a726c9932B92d95F996d05dB60e078`](https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078) (Sourcify `exact_match`).
 
@@ -32,7 +33,7 @@
 | Path | Observed Egress IP | Result |
 |---|---|---|
 | **Direct Clearnet (Redacted)** | `182.8.xxx.xxx` | Baseline origin IP |
-| **Via `@nymproject/mix-fetch@3.1.2` (Nym IPR Exit)** | **`13.140.146.241`** | **Egress IP changed: `true`** |
+| **Via `@nymproject/mix-fetch@3.1.2` (Nym IPR Exit)** | **`13.140.146.241`** *(plus live EU exits `178.157.59.51`, `185.46.70.129`)* | **Egress IP changed: `true`** |
 
 ---
 
@@ -43,8 +44,8 @@
    - Protected hosts observed on clearnet during `app` phase: **`[]`** → **`PASS`**.
 2. **Browser Fail-Closed Leak Guard + HTTP CSP (`vercel.json` & `apps/web/public/_headers`):**
    - `installLeakGuard({ failClosed: true })` wraps `window.fetch` and `XMLHttpRequest.prototype.open` synchronously on boot and throws `FAIL_CLOSED_LEAK_GUARD` on any direct call to the 6 protected hosts.
-   - HTTP `Content-Security-Policy` `connect-src` **deliberately omits all 6 protected application hosts** so Chromium/Firefox hard-blocks any accidental leak at the platform level.
-   - Judges can click **`Run Controlled Bypass Test`** in Tab 2 (`Nym Routing Audit`) to trigger an unrouted `window.fetch('https://1click.chaindefuser.com/v0/tokens')` and observe the live block + counter increment.
+   - HTTP `Content-Security-Policy` `connect-src` (`'self' wss: https://validator.nymtech.net https://nym-api.nymtech.net https://api.ipify.org`) **deliberately omits all 6 protected application hosts** so Chromium/Firefox hard-blocks any accidental leak at the platform level.
+   - Judges can click **`Test Clearnet Block`** in **`Privacy Audit` (`/audit`)** to trigger an unrouted `window.fetch('https://1click.chaindefuser.com/v0/tokens')` and observe the live block + counter increment.
 
 ---
 

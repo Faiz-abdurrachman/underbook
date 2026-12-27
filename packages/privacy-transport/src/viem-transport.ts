@@ -1,5 +1,5 @@
 import { createPublicClient, fallback, http, type Chain, type PublicClient } from 'viem';
-import { bscTestnet, arbitrumSepolia, arbitrum } from 'viem/chains';
+import { bscTestnet, bsc, opBNB } from 'viem/chains';
 import { nymMixFetch } from './mix-client.js';
 
 /**
@@ -11,11 +11,11 @@ export const PORT443_RPCS: Record<number, readonly string[]> = {
     'https://bsc-testnet-rpc.publicnode.com',
     'https://bsc-testnet.drpc.org',
   ],
-  [arbitrumSepolia.id]: [
-    'https://arbitrum-sepolia-rpc.publicnode.com',
+  [bsc.id]: [
+    'https://bsc-rpc.publicnode.com',
   ],
-  [arbitrum.id]: [
-    'https://arbitrum-one-rpc.publicnode.com',
+  [opBNB.id]: [
+    'https://opbnb-rpc.publicnode.com',
   ],
 };
 

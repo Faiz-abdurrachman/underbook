@@ -78,8 +78,8 @@ All **6 confirmed findings** (2 Smart Contract / Deploy Script + 4 Backend Relay
 ## 4. Reproducing All Audits Locally
 
 ```bash
-# 1. Foundry Unit + Stateless Fuzz + Stateful Invariants
-cd packages/contracts && forge test -vv
+# 1. Foundry Unit + Stateless Fuzz + Full 512k Stateful Invariants (4 x 256 runs x 500 depth)
+cd packages/contracts && forge test -vv --invariant-runs 256 --invariant-depth 500
 
 # 2. Coverage (100% Lines / 93.75% Branches on UnderbookGuard.sol)
 forge coverage --match-contract UnderbookGuardTest --report summary

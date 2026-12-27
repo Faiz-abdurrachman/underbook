@@ -551,7 +551,11 @@ export function DarkDeskTab({
       const bundle: DisputeEvidenceBundle = {
         schema: 'underbook.sla-dispute.v1',
         generatedAt: new Date().toISOString(),
-        mode: slaRecord.localOnlyPreview ? 'SANDBOX_DEC2026_REPLAY' : 'LIVE_ORDER_AND_CONTRACT',
+        mode: slaRecord.localOnlyPreview
+          ? 'SANDBOX_DEC2026_REPLAY'
+          : stagedOrder
+            ? 'LIVE_ORDER_AND_CONTRACT'
+            : 'LIVE_BSC97_SANDBOX_BREACH_REPLAY',
         referenceIncident: {
           source: 'https://gov.near.org/t/42926',
           summary:
