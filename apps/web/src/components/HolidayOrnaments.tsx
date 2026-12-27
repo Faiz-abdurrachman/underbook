@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring, useTransform, useVelocity } from 'motion/react';
 import { Snowflake } from 'lucide-react';
 import { JELLY_SPRING } from '../lib/jelly';
@@ -8,6 +8,9 @@ import { JELLY_SPRING } from '../lib/jelly';
  * Vector-crisp at 22px, zero clipart clutter, gently bobs on parent hover.
  */
 export function BrandSantaCap({ enabled }: { enabled: boolean }) {
+  const uid = useId();
+  const velvetId = `santa-cap-velvet-${uid}`;
+
   return (
     <AnimatePresence>
       {enabled && (
@@ -21,7 +24,7 @@ export function BrandSantaCap({ enabled }: { enabled: boolean }) {
           className="pointer-events-none absolute -top-3 -left-1.5 w-[26px] h-[20px] z-20 drop-shadow-[0_2px_4px_rgba(15,23,42,0.18)]"
         >
           <defs>
-            <linearGradient id="santaCapVelvet" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={velvetId} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#FB7185" />
               <stop offset="45%" stopColor="#E11D48" />
               <stop offset="100%" stopColor="#BE123C" />
@@ -30,7 +33,7 @@ export function BrandSantaCap({ enabled }: { enabled: boolean }) {
           {/* Rounded cozy cap body */}
           <path
             d="M5 19 C7 7, 17 2, 27 8 C29 9.5, 30.5 11.5, 31 13.5 C26.5 11.5, 22.5 13, 22 18.5 Z"
-            fill="url(#santaCapVelvet)"
+            fill={`url(#${velvetId})`}
           />
           {/* Subtle top specular highlight */}
           <path
@@ -64,6 +67,9 @@ export function BrandSantaCap({ enabled }: { enabled: boolean }) {
  * Sways with real scroll-velocity pendulum physics and bursts tiny frost stars when tapped!
  */
 export function PendulumBauble({ enabled }: { enabled: boolean }) {
+  const uid = useId();
+  const orbGradId = `crystal-bauble-${uid}`;
+  const capGradId = `gold-cap-${uid}`;
   const [tapCount, setTapCount] = useState(0);
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
@@ -103,13 +109,13 @@ export function PendulumBauble({ enabled }: { enabled: boolean }) {
               className="overflow-visible drop-shadow-[0_6px_10px_rgba(37,99,235,0.22)]"
             >
               <defs>
-                <radialGradient id="crystalBaubleGrad" cx="35%" cy="30%" r="68%">
+                <radialGradient id={orbGradId} cx="35%" cy="30%" r="68%">
                   <stop offset="0%" stopColor="#FFFFFF" />
                   <stop offset="28%" stopColor="#93C5FD" />
                   <stop offset="72%" stopColor="#2563EB" />
                   <stop offset="100%" stopColor="#1E3A8A" />
                 </radialGradient>
-                <linearGradient id="goldCapGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id={capGradId} x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#FDE68A" />
                   <stop offset="50%" stopColor="#D4A754" />
                   <stop offset="100%" stopColor="#B45309" />
@@ -121,7 +127,7 @@ export function PendulumBauble({ enabled }: { enabled: boolean }) {
               <path d="M14 13 C10.5 11.5, 8 12.5, 7 15 C9.5 15.5, 12 15, 14 13 Z" fill="#0D9488" />
               <path d="M14 13 C17.5 11.5, 20 12.5, 21 15 C18.5 15.5, 16 15, 14 13 Z" fill="#0D9488" />
               {/* Crown cap */}
-              <rect x="11.2" y="11" width="5.6" height="3.2" rx="1.2" fill="url(#goldCapGrad)" />
+              <rect x="11.2" y="11" width="5.6" height="3.2" rx="1.2" fill={`url(#${capGradId})`} />
               {/* Cranberry center berry */}
               <circle cx="14" cy="14.5" r="1.7" fill="#E11D48" />
               {/* Glossy ice-cobalt crystal bauble */}
@@ -129,7 +135,7 @@ export function PendulumBauble({ enabled }: { enabled: boolean }) {
                 cx="14"
                 cy="24.2"
                 r="9.6"
-                fill="url(#crystalBaubleGrad)"
+                fill={`url(#${orbGradId})`}
                 stroke="rgba(255,255,255,0.78)"
                 strokeWidth="1"
               />

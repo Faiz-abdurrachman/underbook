@@ -522,7 +522,7 @@ export function AppFloatingNav({
       {/* Mobile & Tablet Floating Bottom Thumb Dock (<lg — iOS 26 / Family Wallet Ergonomics) */}
       <nav
         aria-label="Mobile App Switcher"
-        className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-[330px]"
+        className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[330px]"
       >
         <div className="floating-thumb-dock p-1.5 rounded-full">
           <LiquidTabBar

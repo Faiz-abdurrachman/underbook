@@ -234,6 +234,7 @@ export default function App() {
         {/* WORLD 1: PURE PROTOCOL MARKETING WEBSITE (lido.fi style + Floating Dynamic Dock) */}
         <div className={isMarketing ? 'relative z-10 block' : 'hidden'}>
           <LandingPage
+            isActive={isMarketing}
             tunnel={tunnel}
             guardAddress={guardAddress}
             catalog={catalog}

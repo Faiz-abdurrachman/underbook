@@ -23,6 +23,7 @@ import { MarketingFloatingNav } from './FloatingNavbar';
 import { SplitProofPlate } from './SplitProofVaultSlip';
 
 interface LandingPageProps {
+  isActive: boolean;
   tunnel: TunnelTelemetry;
   guardAddress: Address | '';
   catalog: CatalogSummary | null;
@@ -133,6 +134,7 @@ const FAQS = [
 ] as const;
 
 export function LandingPage({
+  isActive,
   tunnel,
   guardAddress,
   catalog,
@@ -153,11 +155,13 @@ export function LandingPage({
   return (
     <div className="min-h-screen flex flex-col">
       {/* KINETIC FLOATING GLACIAL DYNAMIC DOCK NAVBAR */}
-      <MarketingFloatingNav
-        holidayMode={holidayMode}
-        onToggleHoliday={onToggleHoliday}
-        onLaunchApp={onLaunchApp}
-      />
+      {isActive && (
+        <MarketingFloatingNav
+          holidayMode={holidayMode}
+          onToggleHoliday={onToggleHoliday}
+          onLaunchApp={onLaunchApp}
+        />
+      )}
 
       {/* Top Clearance Spacer Beneath Floating Island Navbar */}
       <div className="h-[82px] sm:h-[90px] shrink-0" aria-hidden="true" />
