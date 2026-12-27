@@ -10,8 +10,8 @@ import {
 } from '../lib/jelly';
 
 /**
- * 1. Ambient Sunlit Pastel Refraction Backdrop + Architectural Dot Anchor.
- * Mount ONCE at root so every .liquid-glass surface visibly refracts drifting light.
+ * 1. Lightweight Sunlit Pastel Backdrop + Architectural Dot Anchor.
+ * Uses pure static radial gradients (0% GPU blur/animation tax so scroll stays 60-120fps).
  */
 export function LiquidBackdrop() {
   return (
@@ -19,24 +19,24 @@ export function LiquidBackdrop() {
       aria-hidden="true"
       className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none"
     >
-      <div className="glacial-dot-grid absolute inset-0 opacity-75" />
+      <div className="glacial-dot-grid absolute inset-0 opacity-65" />
       <div
-        className="orb-float-a absolute -top-28 -left-24 w-[520px] h-[520px] rounded-full blur-[95px]"
+        className="absolute -top-36 -left-36 w-[640px] h-[640px] rounded-full"
         style={{
-          background: 'radial-gradient(circle, var(--orb-1), transparent 70%)',
+          background: 'radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, rgba(59, 130, 246, 0.05) 42%, transparent 70%)',
         }}
       />
       <div
-        className="orb-float-b absolute top-14 -right-24 w-[480px] h-[480px] rounded-full blur-[95px]"
+        className="absolute top-6 -right-36 w-[600px] h-[600px] rounded-full"
         style={{
-          background: 'radial-gradient(circle, var(--orb-2), transparent 70%)',
+          background: 'radial-gradient(circle, rgba(34, 211, 238, 0.15) 0%, rgba(34, 211, 238, 0.04) 44%, transparent 70%)',
         }}
       />
       <div
-        className="orb-float-c absolute bottom-6 left-1/3 w-[560px] h-[440px] rounded-full blur-[105px]"
+        className="absolute bottom-0 left-1/3 w-[680px] h-[520px] rounded-full"
         style={{
           background:
-            'radial-gradient(circle, var(--orb-3), var(--orb-3-secondary) 55%, transparent 75%)',
+            'radial-gradient(circle, rgba(16, 185, 129, 0.11) 0%, rgba(129, 140, 248, 0.06) 45%, transparent 72%)',
         }}
       />
     </div>

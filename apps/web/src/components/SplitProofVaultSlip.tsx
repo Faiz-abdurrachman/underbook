@@ -522,7 +522,7 @@ export function SplitProofPlate({
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             onKeyDown={handleSliderKeyDown}
-            className="absolute inset-0 z-30 cursor-ew-resize touch-none"
+            className="absolute inset-0 z-30 cursor-ew-resize touch-pan-y"
           />
         </div>
 

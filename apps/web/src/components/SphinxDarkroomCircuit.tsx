@@ -47,41 +47,46 @@ type InspectNodeId =
   | 'exit'
   | 'endpoints';
 
-function HopConnector({ active, pulsing }: { active: boolean; pulsing: boolean }) {
+function OpenWire({
+  active,
+  pulsing,
+  compact = false,
+}: {
+  active: boolean;
+  pulsing: boolean;
+  compact?: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
-      className="hidden lg:flex items-center justify-center w-6 shrink-0 relative"
+      className={`hidden xl:flex items-center relative ${compact ? 'w-5 shrink-0' : 'flex-1 min-w-[20px] max-w-[48px]'}`}
     >
       <div
         className="w-full h-[1.5px] rounded-full transition-colors duration-300"
         style={{
-          backgroundColor: active ? 'rgba(37, 99, 235, 0.35)' : 'rgba(148, 163, 184, 0.35)',
+          backgroundColor: active ? 'rgba(37, 99, 235, 0.36)' : 'rgba(148, 163, 184, 0.4)',
         }}
       />
       <ArrowRight
-        className="w-3 h-3 -ml-1.5 shrink-0 transition-colors duration-300"
+        className="w-3.5 h-3.5 -ml-2 shrink-0 transition-colors duration-300"
         style={{ color: active ? '#2563EB' : '#94A3B8' }}
       />
       {pulsing && (
         <motion.span
           className="absolute left-0 w-2 h-2 rounded-full bg-[#2563EB]"
           initial={{ x: 0, opacity: 0 }}
-          animate={{ x: [0, 18], opacity: [0, 1, 0] }}
-          transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
+          animate={{ x: [0, 20], opacity: [0, 1, 0] }}
+          transition={{ duration: 0.85, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
     </div>
   );
 }
 
-function MobileConnector({ active }: { active: boolean }) {
+function MobileArrow({ active }: { active: boolean }) {
   return (
-    <div aria-hidden="true" className="flex sm:hidden justify-center py-0.5">
-      <ArrowDown
-        className="w-3.5 h-3.5"
-        style={{ color: active ? '#2563EB' : '#94A3B8' }}
-      />
+    <div aria-hidden="true" className="flex xl:hidden justify-center py-1">
+      <ArrowDown className="w-3.5 h-3.5" style={{ color: active ? '#2563EB' : '#94A3B8' }} />
     </div>
   );
 }
@@ -232,22 +237,22 @@ export function SphinxDarkroomCircuit({
 
   const activeDetail = nodeDetails[selectedNode];
 
-  const cardRing = (id: InspectNodeId) =>
+  const nodeCardClass = (id: InspectNodeId) =>
     selectedNode === id
-      ? 'border-[#2563EB] bg-white shadow-[0_6px_20px_-10px_rgba(37,99,235,0.32)] ring-1 ring-[#2563EB]/20'
-      : 'border-slate-200/90 bg-white/80 hover:border-slate-300 hover:bg-white';
+      ? 'border-[#2563EB] bg-white shadow-[0_8px_22px_-12px_rgba(37,99,235,0.34)] ring-1 ring-[#2563EB]/20'
+      : 'border-slate-200/90 bg-white hover:border-slate-300 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.06)]';
 
   return (
-    <LiquidCard className="p-4 sm:p-6">
-      <div className="space-y-4">
+    <LiquidCard className="p-5 sm:p-7">
+      <div className="space-y-5">
         {/* Clean Daylight Engineering Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200/75">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[15.5px] sm:text-[16.5px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] text-[#0F172A]">
                 Network routing topology
               </h2>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100/90 border border-slate-200/80 font-mono-num text-[11px] font-medium text-[#334155]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 font-mono-num text-[11px] font-medium text-[#334155]">
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"
                   style={{ backgroundColor: statusColor }}
@@ -255,8 +260,8 @@ export function SphinxDarkroomCircuit({
                 {isReady ? `Exit ${activeExit}` : isBooting ? 'Warming tunnel…' : 'Tunnel blocked'}
               </span>
             </div>
-            <p className="font-mono-num text-[11px] text-[#64748B]">
-              @nymproject/mix-fetch@3.1.2 · 2,413 B Sphinx packets · Click any hop to inspect
+            <p className="font-mono-num text-[11.5px] text-[#64748B]">
+              @nymproject/mix-fetch@3.1.2 · 2,413 B Sphinx packets · Click any node to inspect
             </p>
           </div>
 
@@ -275,223 +280,250 @@ export function SphinxDarkroomCircuit({
           )}
         </div>
 
-        {/* TRACK 1: ACTIVE 3-HOP NYM MIXNET PIPELINE (100% Responsive — Zero Horizontal Scrollbar!) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#64748B]">
-            <span className="font-medium text-[#334155]">Active mixnet path</span>
-            <span className="font-mono-num text-[11px]">
-              {isActiveBurst ? 'Routing live packets…' : isReady ? '3-hop Sphinx active' : 'Initializing…'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.02fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.55fr)_auto_minmax(0,1.05fr)_auto_minmax(0,1.25fr)] gap-2 lg:gap-0 items-stretch">
-            {/* Hop 1: Browser Web Worker */}
-            <button
-              type="button"
-              onClick={() => setSelectedNode('worker')}
-              className={`text-left rounded-[16px] border p-3 transition-all cursor-pointer flex flex-col justify-between gap-2 ${cardRing('worker')}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0F172A]">
-                  <Cpu className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-                  Web Worker
-                </span>
-                <span className="font-mono-num text-[10px] text-[#64748B]">01</span>
-              </div>
-              <div className="space-y-0.5 font-mono-num">
-                <div className="text-[11px] font-medium text-[#334155] truncate">smolmix-wasm</div>
-                <div className="text-[10.5px] text-[#64748B]">Wraps 3 layers</div>
-              </div>
-            </button>
-
-            <MobileConnector active={isReady} />
-            <HopConnector active={isReady} pulsing={isActiveBurst} />
-
-            {/* Hop 2: Entry Gateway */}
-            <button
-              type="button"
-              onClick={() => setSelectedNode('entry')}
-              className={`text-left rounded-[16px] border p-3 transition-all cursor-pointer flex flex-col justify-between gap-2 ${cardRing('entry')}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0F172A]">
-                  <Radio className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-                  Entry GW
-                </span>
-                <span className="font-mono-num text-[10px] text-[#64748B]">02</span>
-              </div>
-              <div className="space-y-0.5 font-mono-num">
-                <div className="text-[11px] font-medium text-[#334155]">WSS TLS 1.3</div>
-                <div className="text-[10.5px] text-[#64748B]">Target blind</div>
-              </div>
-            </button>
-
-            <MobileConnector active={isReady} />
-            <HopConnector active={isReady} pulsing={isActiveBurst} />
-
-            {/* Hop 3: 3-Hop Sphinx Mix Layer Group */}
-            <div className="sm:col-span-2 lg:col-span-1 rounded-[16px] border border-slate-200/90 bg-slate-50/75 p-2.5 flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">3-Hop Sphinx Mix</span>
-                <span className="font-mono-num text-[10px] text-[#0B746A]">Poisson delay</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    { id: 'mix1' as const, label: 'Mix 1', peel: '3→2' },
-                    { id: 'mix2' as const, label: 'Mix 2', peel: '2→1' },
-                    { id: 'mix3' as const, label: 'Mix 3', peel: '1→0' },
-                  ] as const
-                ).map((hop) => {
-                  const selected = selectedNode === hop.id;
-                  return (
-                    <button
-                      key={hop.id}
-                      type="button"
-                      onClick={() => setSelectedNode(hop.id)}
-                      className={`rounded-[12px] border px-2 py-2 text-center transition-all cursor-pointer font-mono-num ${
-                        selected
-                          ? 'border-[#2563EB] bg-white text-[#0F172A] shadow-sm ring-1 ring-[#2563EB]/20'
-                          : 'border-slate-200/90 bg-white/85 text-[#334155] hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="text-[11px] font-semibold">{hop.label}</div>
-                      <div className="text-[10px] text-[#0B746A] mt-0.5">{hop.peel}</div>
-                    </button>
-                  );
-                })}
-              </div>
+        {/* SPACIOUS SUNLIT ARCHITECTURAL DIAGRAM STAGE (2 Wide Breathing Lanes) */}
+        <div className="rounded-[22px] border border-slate-200/80 bg-[#F7FAFF] p-4 sm:p-6 lg:p-7 space-y-6">
+          {/* LANE 1 (UPPER): CLEARNET QUARANTINE LANE — WIDE & OPEN */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+              <span className="font-semibold text-[#475569]">Clearnet quarantine lane</span>
+              <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#0B746A] font-medium">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                0 B leaked · {blockedCount} blocked
+              </span>
             </div>
 
-            <MobileConnector active={isReady} />
-            <HopConnector active={isReady} pulsing={isActiveBurst} />
-
-            {/* Hop 4: European Exit IPR */}
-            <button
-              type="button"
-              onClick={() => setSelectedNode('exit')}
-              className={`text-left rounded-[16px] border p-3 transition-all cursor-pointer flex flex-col justify-between gap-2 ${cardRing('exit')}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0F172A]">
-                  <Server className="w-3.5 h-3.5 text-[#0D9488] shrink-0" />
-                  Exit IPR
-                </span>
-                <span className="font-mono-num text-[10px] text-[#64748B]">04</span>
-              </div>
-              <div className="space-y-0.5 font-mono-num min-w-0">
-                <div className="text-[11.5px] font-semibold text-[#0B746A] truncate" title={activeExit}>
-                  {activeExit}
+            <div className="flex flex-col md:flex-row md:items-center gap-3">
+              {/* Node: Page JS */}
+              <button
+                type="button"
+                onClick={() => setSelectedNode('page')}
+                className={`rounded-[14px] border px-3.5 py-2.5 text-left transition-all cursor-pointer shrink-0 ${nodeCardClass('page')}`}
+              >
+                <div className="flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[#64748B] shrink-0" />
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-[#0F172A] leading-tight">Page JS</div>
+                    <div className="text-[11px] text-[#64748B] font-mono-num">window.fetch()</div>
+                  </div>
                 </div>
-                <div className="text-[10.5px] text-[#64748B]">Masks client IP</div>
-              </div>
-            </button>
+              </button>
 
-            <MobileConnector active={isReady} />
-            <HopConnector active={isReady} pulsing={isActiveBurst} />
-
-            {/* Hop 5: 4 Verified Upstreams */}
-            <button
-              type="button"
-              onClick={() => setSelectedNode('endpoints')}
-              className={`text-left rounded-[16px] border p-2.5 transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${cardRing('endpoints')}`}
-            >
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">Upstreams</span>
-                <span className="font-mono-num text-[10px] text-[#64748B]">{completedFlows}/4</span>
+              {/* Open Dashed Wire -> Guard */}
+              <div aria-hidden="true" className="hidden md:flex items-center flex-1 min-w-[28px]">
+                <div
+                  className={`w-full border-t-[1.5px] border-dashed transition-colors ${
+                    bypassPulseId > 0 ? 'border-rose-400' : 'border-slate-300'
+                  }`}
+                />
+                <ArrowRight
+                  className={`w-3.5 h-3.5 -ml-1.5 shrink-0 ${
+                    bypassPulseId > 0 ? 'text-rose-500' : 'text-slate-400'
+                  }`}
+                />
               </div>
-              <div className="space-y-1 font-mono-num text-[10.5px]">
-                {flows.map((f) => {
-                  const dot =
-                    f.status === 'ok' ? '#0D9488' : f.status === 'err' ? '#DC2626' : '#94A3B8';
-                  return (
+
+              {/* Node: Fail-Closed Guard */}
+              <motion.button
+                key={`guard-${bypassPulseId}`}
+                type="button"
+                initial={bypassPulseId > 0 ? { scale: 0.96 } : false}
+                animate={{ scale: 1 }}
+                transition={JELLY_SPRING}
+                onClick={() => setSelectedNode('guard')}
+                className={`rounded-[14px] border px-4 py-2.5 text-left transition-all cursor-pointer shrink-0 ${
+                  selectedNode === 'guard' || bypassPulseId > 0
+                    ? 'border-rose-400 bg-rose-50/90 text-[#991B1B] shadow-[0_6px_18px_-10px_rgba(225,29,72,0.3)]'
+                    : 'border-rose-200/90 bg-white text-[#B91C1C] hover:bg-rose-50/50'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShieldBan className="w-4 h-4 text-[#DC2626] shrink-0" />
+                  <div>
+                    <div className="text-[12.5px] font-semibold leading-tight">Fail-Closed Guard</div>
+                    <div className="text-[11px] opacity-85 font-mono-num">CSP + JS Wall</div>
+                  </div>
+                </div>
+              </motion.button>
+
+              {/* Open Air-Gap Wire */}
+              <div aria-hidden="true" className="hidden md:flex items-center flex-1 min-w-[36px] gap-2">
+                <div className="flex-1 border-t border-dotted border-slate-300" />
+                <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200/80 text-[10.5px] font-mono-num text-[#64748B] whitespace-nowrap">
+                  0 B sent
+                </span>
+                <div className="flex-1 border-t border-dotted border-slate-300" />
+              </div>
+
+              {/* Unreachable Target */}
+              <div className="rounded-[14px] border border-dashed border-slate-300/90 bg-white/60 px-3.5 py-2.5 text-left shrink-0 opacity-75">
+                <div className="text-[12px] font-semibold text-[#475569] leading-tight">
+                  1click.chaindefuser.com
+                </div>
+                <div className="text-[10.5px] text-[#64748B] font-mono-num">Direct unreachable</div>
+              </div>
+            </div>
+          </div>
+
+          {/* CLEAN SPACIOUS LANE DIVIDER */}
+          <div className="border-t border-slate-200/80" />
+
+          {/* LANE 2 (LOWER): ACTIVE 3-HOP SPHINX MIXNET — OPEN HORIZONTAL TOPOLOGY */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+              <span className="font-semibold text-[#0F172A]">Active 3-hop Sphinx mixnet</span>
+              <span className="font-mono-num text-[11px] text-[#64748B]">
+                {isActiveBurst ? 'Routing live packets…' : isReady ? '3-hop Sphinx active' : 'Initializing…'}
+              </span>
+            </div>
+
+            <div className="flex flex-col xl:flex-row xl:items-center gap-2 xl:gap-0">
+              {/* Hop 1: Web Worker */}
+              <button
+                type="button"
+                onClick={() => setSelectedNode('worker')}
+                className={`rounded-[15px] border px-4 py-3 text-left transition-all cursor-pointer shrink-0 ${nodeCardClass('worker')}`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+                    <Cpu className="w-4 h-4 text-[#2563EB]" />
+                  </div>
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-[#0F172A] leading-tight">Web Worker</div>
+                    <div className="text-[11px] text-[#64748B] font-mono-num mt-0.5">smolmix-wasm</div>
+                  </div>
+                </div>
+              </button>
+
+              <MobileArrow active={isReady} />
+              <OpenWire active={isReady} pulsing={isActiveBurst} />
+
+              {/* Hop 2: Entry Gateway */}
+              <button
+                type="button"
+                onClick={() => setSelectedNode('entry')}
+                className={`rounded-[15px] border px-3.5 py-3 text-left transition-all cursor-pointer shrink-0 ${nodeCardClass('entry')}`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
+                    <Radio className="w-4 h-4 text-[#0284C7]" />
+                  </div>
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-[#0F172A] leading-tight">Entry GW</div>
+                    <div className="text-[11px] text-[#64748B] font-mono-num mt-0.5">WSS TLS 1.3</div>
+                  </div>
+                </div>
+              </button>
+
+              <MobileArrow active={isReady} />
+              <OpenWire active={isReady} pulsing={isActiveBurst} />
+
+              {/* Hop 3: Spacious 3-Hop Sphinx Mixing Zone */}
+              <div className="rounded-[18px] border border-dashed border-[#5EEAD4] bg-[#F0FDFA]/65 px-3.5 py-3 shrink-0">
+                <div className="flex items-center justify-between gap-3 mb-2 px-0.5">
+                  <span className="text-[11px] font-semibold text-[#0F766E]">3-Hop Sphinx Onion</span>
+                  <span className="text-[10.5px] text-[#0D9488] font-mono-num">Poisson delay</span>
+                </div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  {(
+                    [
+                      { id: 'mix1' as const, label: 'Mix 1', peel: '3→2' },
+                      { id: 'mix2' as const, label: 'Mix 2', peel: '2→1' },
+                      { id: 'mix3' as const, label: 'Mix 3', peel: '1→0' },
+                    ] as const
+                  ).map((hop, idx) => {
+                    const selected = selectedNode === hop.id;
+                    return (
+                      <div key={hop.id} className="flex items-center gap-1.5 sm:gap-2 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedNode(hop.id)}
+                          className={`flex-1 min-w-[66px] rounded-[12px] border px-2.5 py-2 text-center transition-all cursor-pointer font-mono-num ${
+                            selected
+                              ? 'border-[#2563EB] bg-white text-[#0F172A] shadow-sm ring-1 ring-[#2563EB]/20'
+                              : 'border-teal-200/80 bg-white/90 text-[#334155] hover:border-teal-300'
+                          }`}
+                        >
+                          <div className="text-[11.5px] font-semibold leading-tight">{hop.label}</div>
+                          <div className="text-[10px] text-[#0B746A] mt-0.5">{hop.peel}</div>
+                        </button>
+                        {idx < 2 && <ArrowRight className="w-3 h-3 text-[#14B8A6] shrink-0" />}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <MobileArrow active={isReady} />
+              <OpenWire active={isReady} pulsing={isActiveBurst} />
+
+              {/* Hop 4: Exit IPR */}
+              <button
+                type="button"
+                onClick={() => setSelectedNode('exit')}
+                className={`rounded-[15px] border px-3.5 py-3 text-left transition-all cursor-pointer shrink-0 ${nodeCardClass('exit')}`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0">
+                    <Server className="w-4 h-4 text-[#0D9488]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-semibold text-[#0F172A] leading-tight">Exit IPR</div>
                     <div
-                      key={f.id}
-                      className="flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-md bg-slate-50/90 border border-slate-200/70"
+                      className="text-[11px] font-semibold text-[#0B746A] font-mono-num mt-0.5 max-w-[114px] truncate"
+                      title={activeExit}
                     >
-                      <span className="inline-flex items-center gap-1.5 text-[#334155] truncate">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: dot }}
-                        />
-                        <span className="truncate">{f.shortLabel}</span>
-                      </span>
-                      <span
-                        className="shrink-0 font-medium"
-                        style={{
-                          color:
-                            f.status === 'ok'
-                              ? '#0B746A'
-                              : f.status === 'err'
-                                ? '#DC2626'
-                                : '#64748B',
-                        }}
-                      >
-                        {f.mixMs != null ? `${f.mixMs}ms` : 'ready'}
-                      </span>
+                      {activeExit}
                     </div>
-                  );
-                })}
-              </div>
-            </button>
+                  </div>
+                </div>
+              </button>
+
+              <MobileArrow active={isReady} />
+              <OpenWire active={isReady} pulsing={isActiveBurst} compact />
+
+              {/* Hop 5: Compact 4-Endpoint Fan Stack */}
+              <button
+                type="button"
+                onClick={() => setSelectedNode('endpoints')}
+                className={`rounded-[15px] border p-2.5 text-left transition-all cursor-pointer xl:min-w-[168px] shrink-0 ${nodeCardClass('endpoints')}`}
+              >
+                <div className="space-y-1.5 font-mono-num text-[11px]">
+                  {flows.map((f) => {
+                    const dot =
+                      f.status === 'ok' ? '#0D9488' : f.status === 'err' ? '#DC2626' : '#94A3B8';
+                    return (
+                      <div
+                        key={f.id}
+                        className="flex items-center justify-between gap-3 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/75"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-[#334155] font-medium truncate">
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: dot }}
+                          />
+                          <span className="truncate">{f.shortLabel}</span>
+                        </span>
+                        <span
+                          className="shrink-0 font-semibold"
+                          style={{
+                            color:
+                              f.status === 'ok'
+                                ? '#0B746A'
+                                : f.status === 'err'
+                                  ? '#DC2626'
+                                  : '#64748B',
+                          }}
+                        >
+                          {f.mixMs != null ? `${f.mixMs}ms` : 'ready'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* TRACK 2: CLEARNET QUARANTINE POLICY STRIP (Clean Architectural Firewall Row) */}
-        <motion.div
-          key={`quarantine-${bypassPulseId}`}
-          initial={bypassPulseId > 0 ? { scale: 0.992 } : false}
-          animate={{ scale: 1 }}
-          transition={JELLY_SPRING}
-          className={`rounded-[16px] border px-3.5 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 transition-colors ${
-            bypassPulseId > 0
-              ? 'border-rose-300 bg-rose-50/55'
-              : 'border-slate-200/85 bg-slate-50/75'
-          }`}
-        >
-          <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
-            <button
-              type="button"
-              onClick={() => setSelectedNode('page')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono-num text-[11px] cursor-pointer transition-colors ${
-                selectedNode === 'page'
-                  ? 'border-[#2563EB] bg-white text-[#0F172A]'
-                  : 'border-slate-200/90 bg-white/90 text-[#334155] hover:border-slate-300'
-              }`}
-            >
-              <Globe className="w-3 h-3 text-[#64748B]" />
-              <span>window.fetch()</span>
-            </button>
-
-            <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
-
-            <button
-              type="button"
-              onClick={() => setSelectedNode('guard')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono-num text-[11px] font-semibold cursor-pointer transition-colors ${
-                selectedNode === 'guard'
-                  ? 'border-[#DC2626] bg-rose-50 text-[#991B1B]'
-                  : 'border-rose-200/90 bg-white text-[#B91C1C] hover:bg-rose-50/70'
-              }`}
-            >
-              <ShieldBan className="w-3 h-3 shrink-0" />
-              <span>Blocked · Fail-Closed CSP + JS Guard</span>
-            </button>
-
-            <span className="hidden sm:inline font-mono-num text-[11px] text-[#64748B] truncate">
-              → 1click.chaindefuser.com (unreachable)
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 font-mono-num text-[11px] shrink-0">
-            <span className="inline-flex items-center gap-1 text-[#0B746A] font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              0 B sent
-            </span>
-            <span className="text-[#CBD5E1]">·</span>
-            <span className="text-[#475569]">{blockedCount} blocked</span>
-          </div>
-        </motion.div>
 
         {/* BOTTOM INSPECTOR: SELECTED HOP TECHNICAL SPEC SHEET */}
         <AnimatePresence mode="wait">
@@ -500,28 +532,28 @@ export function SphinxDarkroomCircuit({
             initial={{ opacity: 0, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -2 }}
-            transition={{ duration: 0.14, ease: 'easeOut' }}
-            className="rounded-[18px] border border-slate-200/85 bg-white/85 p-4 space-y-3"
+            transition={{ duration: 0.12, ease: 'easeOut' }}
+            className="rounded-[18px] border border-slate-200/85 bg-white p-4 sm:p-5 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[14px] font-semibold text-[#0F172A]">{activeDetail.title}</h3>
+              <h3 className="text-[14.5px] font-semibold text-[#0F172A]">{activeDetail.title}</h3>
               <span
-                className={`px-2.5 py-0.5 rounded-full border font-mono-num text-[10.5px] font-medium ${activeDetail.tagClass}`}
+                className={`px-2.5 py-0.5 rounded-full border font-mono-num text-[11px] font-medium ${activeDetail.tagClass}`}
               >
                 {activeDetail.tag}
               </span>
             </div>
 
-            <p className="text-[12.5px] leading-relaxed text-[#475569]">{activeDetail.summary}</p>
+            <p className="text-[13px] leading-relaxed text-[#475569]">{activeDetail.summary}</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 font-mono-num">
               {activeDetail.metrics.map((m) => (
                 <div
                   key={m.label}
-                  className="rounded-[12px] border border-slate-200/80 bg-slate-50/75 px-3 py-2"
+                  className="rounded-[12px] border border-slate-200/80 bg-[#F8FAFD] px-3.5 py-2.5"
                 >
-                  <div className="text-[10.5px] font-sans text-[#64748B]">{m.label}</div>
-                  <div className="text-[12px] font-semibold text-[#0F172A] mt-0.5 truncate" title={m.value}>
+                  <div className="text-[11px] text-[#64748B]">{m.label}</div>
+                  <div className="text-[12.5px] font-semibold text-[#0F172A] mt-0.5 truncate" title={m.value}>
                     {m.value}
                   </div>
                 </div>

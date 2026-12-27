@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -42,15 +42,18 @@ export function MarketingFloatingNav({
   onToggleHoliday,
   onLaunchApp,
 }: MarketingFloatingNavProps) {
-  const { scrollY, scrollYProgress } = useScroll();
+  const { scrollYProgress } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 });
 
-  useMotionValueEvent(scrollY, 'change', (latest) => {
-    setScrolled(latest > 32);
-  });
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 32);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const ids = MARKETING_LINKS.map((l) => l.id);
@@ -86,14 +89,9 @@ export function MarketingFloatingNav({
 
   return (
     <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none">
-      <motion.div
-        animate={{
-          maxWidth: scrolled ? 940 : 1160,
-          y: scrolled ? 0 : 2,
-        }}
-        transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-        className={`pointer-events-auto relative mx-auto w-full rounded-full transition-shadow duration-300 ${
-          scrolled ? 'floating-dock-scrolled' : 'floating-dock'
+      <div
+        className={`pointer-events-auto relative mx-auto w-full rounded-full transition-[max-width,box-shadow,background-color] duration-300 ease-out ${
+          scrolled ? 'max-w-[940px] floating-dock-scrolled' : 'max-w-[1160px] floating-dock'
         }`}
       >
         {/* Subtle Scroll-Reading Filament Tucked Along Bottom Glass Rim */}
@@ -203,7 +201,7 @@ export function MarketingFloatingNav({
 
         {/* Playful Swinging Crystal Bauble Suspended Beneath Dock */}
         <PendulumBauble enabled={holidayMode} />
-      </motion.div>
+      </div>
     </header>
   );
 }
@@ -241,14 +239,16 @@ export function AppFloatingNav({
   onLaunchSandbox,
   onReauth,
 }: AppFloatingNavProps) {
-  const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [statusPopoverOpen, setStatusPopoverOpen] = useState(false);
   const popoverWrapRef = useRef<HTMLDivElement | null>(null);
 
-  useMotionValueEvent(scrollY, 'change', (latest) => {
-    setScrolled(latest > 28);
-  });
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 28);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (!statusPopoverOpen) return;
@@ -278,14 +278,9 @@ export function AppFloatingNav({
   return (
     <>
       <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none">
-        <motion.div
-          animate={{
-            maxWidth: scrolled ? 920 : 1140,
-            y: scrolled ? 0 : 2,
-          }}
-          transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-          className={`pointer-events-auto relative mx-auto w-full rounded-full transition-shadow duration-300 ${
-            scrolled ? 'floating-dock-scrolled' : 'floating-dock'
+        <div
+          className={`pointer-events-auto relative mx-auto w-full rounded-full transition-[max-width,box-shadow,background-color] duration-300 ease-out ${
+            scrolled ? 'max-w-[920px] floating-dock-scrolled' : 'max-w-[1140px] floating-dock'
           }`}
         >
           <div className="relative z-10 h-[56px] sm:h-[60px] px-2.5 sm:px-4 flex items-center justify-between gap-2 min-w-0">
@@ -516,7 +511,7 @@ export function AppFloatingNav({
 
           {/* Swinging Crystal Bauble (tucks away cleanly when popover opens) */}
           <PendulumBauble enabled={holidayMode && !statusPopoverOpen} />
-        </motion.div>
+        </div>
       </header>
 
       {/* Mobile & Tablet Floating Bottom Thumb Dock (<lg — iOS 26 / Family Wallet Ergonomics) */}

@@ -226,7 +226,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen relative">
+      <div className="min-h-screen relative overflow-x-clip">
         {/* Sunlit Glacial Pastel Refraction Orbs + Ambient Winter Snowfall Behind Both Worlds */}
         <LiquidBackdrop />
         <WinterSnowfall enabled={holidayMode} />
@@ -271,7 +271,7 @@ export default function App() {
 
           {/* Quarantined WSS Failure Banner */}
           {tunnel.status === 'failed' && (
-            <div className="max-w-[1060px] w-full mx-auto px-4 sm:px-8 pt-2">
+            <div className="max-w-[1160px] w-full mx-auto px-4 sm:px-8 pt-2">
               <div className="liquid-glass !rounded-[20px] px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3">
                 <div className="relative z-10 text-[#991B1B]">
                   <strong>Browser Nym WSS Blocked:</strong> {tunnel.error}. Fail-Closed Leak Guard active (
@@ -306,7 +306,7 @@ export default function App() {
           )}
 
           {/* Centered App Canvas (Both Trade & Audit Stay Mounted So State Never Resets) */}
-          <main className="flex-1 w-full max-w-[1080px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-8">
+          <main className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-8">
             <div className={activeAppTab === 'desk' ? 'block' : 'hidden'}>
               <DarkDeskTab
                 signer={signer}
