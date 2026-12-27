@@ -351,14 +351,16 @@ export function SplitProofPlate({
           {/* BASE LAYER (RIGHT OF CRYSTAL BLADE): PRIVATE WALLET SALT PREIMAGE */}
           <div className="relative z-10 flex flex-col justify-between p-4 sm:p-6 min-h-[296px] sm:min-h-[312px]">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-              <span className="font-mono-num text-[10px] sm:text-[11px] font-medium text-[#7DD3FC] truncate">
-                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Your Wallet'}
-              </span>
-              {tdxTreeSize && (
+              {tdxTreeSize ? (
                 <span className="font-mono-num text-[10px] text-[#94A3B8] shrink-0">
                   TDX #{tdxTreeSize.toLocaleString()}
                 </span>
+              ) : (
+                <span aria-hidden="true" />
               )}
+              <span className="font-mono-num text-[10px] sm:text-[11px] font-medium text-[#7DD3FC] truncate">
+                {slaRecord ? `Preimage · ${slaRecord.onChainStatus}` : 'Your Wallet'}
+              </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-6 items-center my-auto py-4">
