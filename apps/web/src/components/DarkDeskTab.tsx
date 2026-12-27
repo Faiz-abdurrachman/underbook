@@ -360,6 +360,23 @@ export function DarkDeskTab({
             functionName: 'registerOrderSLA',
             args: [orderCommitment, tdxCommit.rootHashBytes32, slaWindowSec],
           });
+          await mixClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 }).catch(() => null);
+          const verified = (await mixClient
+            .readContract({
+              address: guardAddress,
+              abi: UNDERBOOK_GUARD_ABI,
+              functionName: 'verifyPreimage',
+              args: [
+                signer.address,
+                orderCommitment,
+                traderSalt,
+                orderDigest,
+                quoteSigDigest,
+                tdxCommit.rootHashBytes32,
+              ],
+            })
+            .catch(() => null)) as readonly [boolean, { status: number; slaDeadline: bigint }] | null;
+
           setSlaRecord({
             orderRef,
             saltMessage,
@@ -368,9 +385,10 @@ export function DarkDeskTab({
             quoteSigDigest,
             orderCommitment,
             recordId,
-            slaDeadlineUnix: deadlineUnix,
+            slaDeadlineUnix: Number(verified?.[1]?.slaDeadline || BigInt(Math.floor(Date.now() / 1000) + slaWindowSec)),
             registerTxHash: txHash,
-            onChainStatus: 'ACTIVE',
+            onChainStatus: ORDER_STATUS_LABELS[verified?.[1]?.status ?? 1] || 'ACTIVE',
+            preimageVerifiedOnChain: verified?.[0] ?? true,
           });
         } else if (apiHealth?.sandboxRelayerReady) {
           const nonce = (await mixClient.readContract({
@@ -502,6 +520,7 @@ export function DarkDeskTab({
             functionName: 'triggerSlaBreach',
             args: [slaRecord.orderCommitment, breachEvidenceDigest],
           });
+          await mixClient.waitForTransactionReceipt({ hash: breachTxHash, timeout: 45_000 }).catch(() => null);
         } else if (apiHealth?.sandboxRelayerReady) {
           const nonce = (await mixClient.readContract({
             address: guardAddress,

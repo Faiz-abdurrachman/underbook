@@ -70,8 +70,10 @@ export async function connectInjectedWallet(): Promise<ActiveSigner> {
   try {
     await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x61' }] });
   } catch (err) {
-    const code = (err as { code?: number })?.code;
-    if (code === 4902) {
+    const e = err as { code?: number; message?: string; data?: { originalError?: { code?: number } } };
+    const code = e?.code ?? e?.data?.originalError?.code;
+    const msg = String(e?.message || '');
+    if (code === 4902 || msg.includes('4902') || msg.toLowerCase().includes('unrecognized chain')) {
       await eth.request({
         method: 'wallet_addEthereumChain',
         params: [
