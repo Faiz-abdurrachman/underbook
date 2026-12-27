@@ -71,13 +71,13 @@ const ALLOWED_ORIGINS = (
 )
   .split(',')
   .map((s) => s.trim())
-  .filter(Boolean);
+  .filter((s) => Boolean(s) && s !== '*');
 
 const VERIFIED_PREVIEW_ORIGIN_RE =
   /^https:\/\/underbook(?:-[a-z0-9-]+)?-faizabdurrachman61-5720s-projects\.vercel\.app$/;
 
 function isAllowedOrigin(origin: string): boolean {
-  if (ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(origin)) return true;
+  if (origin === 'https://underbook-beta.vercel.app' || ALLOWED_ORIGINS.includes(origin)) return true;
   if (VERIFIED_PREVIEW_ORIGIN_RE.test(origin)) return true;
   try {
     const u = new URL(origin);
@@ -216,7 +216,7 @@ app.use(
   '*',
   cors({
     origin: (origin) => {
-      if (!origin) return ALLOWED_ORIGINS[0] || '';
+      if (!origin) return '';
       return isAllowedOrigin(origin) ? origin : '';
     },
     allowMethods: ['GET', 'POST', 'OPTIONS'],
