@@ -3,8 +3,7 @@
 **Confidential GTC Limit-Order Desk & Cryptographic Payout-SLA Notary for BNB Chain**
 
 > Built for **BNB Privacy Hackathon** — **NEAR Intents (`Confidential DeFi`)** + **Nym (`Network Privacy`)**  
-> **Live App:** [`https://underbook.faizzz.web.id`](https://underbook.faizzz.web.id) · **Audited BSC Testnet Guard:** [`0x923E265f28a726c9932B92d95F996d05dB60e078`](https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078) · **Audit Report:** [`docs/SECURITY_AUDIT.md`](./docs/SECURITY_AUDIT.md)  
-> Architecture designed for ~85% modular reuse on **Arbitrum One + Robinhood Chain (`USDG`)**.
+> **Live App:** [`https://underbook.faizzz.web.id`](https://underbook.faizzz.web.id) · **Audited BSC Testnet Guard:** [`0x923E265f28a726c9932B92d95F996d05dB60e078`](https://testnet.bscscan.com/address/0x923E265f28a726c9932B92d95F996d05dB60e078) · **Audit Report:** [`docs/SECURITY_AUDIT.md`](./docs/SECURITY_AUDIT.md)
 
 ---
 
@@ -25,7 +24,7 @@ BSC upgraded to ~750ms blocks and Goodwill Alliance, cutting mempool sandwich at
 | Layer | Implementation | Exact Differentiator |
 |---|---|---|
 | **1. Dark GTC Limit Orders (NEAR Intents)** | `intents.near.current_salt()` → `erc191` Private Shard auth (`POST /v0/auth/authenticate`) → `GET /v0/account/balances` → Ed25519-verified `POST /v0/quote` (`verifyQuoteSignature()`) → `POST /v0/orders` + deterministic **ToS §7.1 Correlation Gauge** | `0/39` NEAR track entries target `POST /v0/orders` Confidential Limit Orders. Permissionless `BNB ↔ USDT` primary execution + live read-only catalog telemetry indexing `29` Ondo BSC equities (with mandatory Ondo Global Markets US/CA disclaimer). |
-| **2. Network Privacy (Nym Mixnet)** | `@nymproject/mix-fetch@3.1.2` across Browser Web Worker & lean Hono Node 26 server + `viem` port-443 BSC Testnet RPC (`publicnode` / `drpc`) + **Fail-Closed Leak Guard** + strict HTTP CSP omitting all 6 routed hosts | Multi-hour resting GTC limit orders tolerate mixnet latency cleanly (squarely inside Nym scope; excludes fast MEV swaps). Closes NEAR `tee.md` L51 `front-1` IP leak with live in-app IP echo, bypass block test, and downloadable [`docs/NYM_ROUTING_REPORT.md`](./docs/NYM_ROUTING_REPORT.md). |
+| **2. Network Privacy (Nym Mixnet)** | `@nymproject/mix-fetch@3.1.2` across Browser Web Worker & lean Hono Node API + `viem` port-443 BSC Testnet RPC (`publicnode` / `drpc`) + **Fail-Closed Leak Guard** + strict HTTP CSP omitting all 6 routed hosts | Multi-hour resting GTC limit orders tolerate mixnet latency cleanly (squarely inside Nym scope; excludes fast MEV swaps). Closes NEAR `tee.md` L51 `front-1` IP leak with live in-app IP echo, bypass block test, and downloadable [`docs/NYM_ROUTING_REPORT.md`](./docs/NYM_ROUTING_REPORT.md). |
 | **3. Blinded SLA Notary (`UnderbookGuard.sol`)** | Non-custodial Solidity `0.8.24` (OpenZeppelin `v5.7.0` `EIP712` + `Nonces` + `ECDSA`) on **BSC Testnet (Chain ID 97)** + wallet-derived deterministic `traderSalt` + **Intel TDX Witness Log** (`log.agentsonintents.com/checkpoint`) | Unlike completed-payment receipts (`AOTrust`), Underbook notarizes a **trader-bound SLA deadline for unpaid/stalled payouts**. BscScan reveals zero asset, price, or size; `recordId = keccak256(abi.encode(trader, orderCommitment))` eliminates mempool front-running; deterministic wallet-signed salt survives browser cache wipes. |
 
 ### Verified On-Chain Deployment (BNB Smart Chain Testnet — Chain ID `97`)
@@ -38,14 +37,14 @@ BSC upgraded to ~750ms blocks and Goodwill Alliance, cutting mempool sandwich at
 
 ---
 
-## 60-Second Judge Walkthrough (Zero MetaMask, Zero tBNB Needed)
+## 60-Second Judge Walkthrough (Connect Wallet OR 1-Click Demo)
 
-1. Open the live app and click **`1-Click Judge Sandbox`** (top bar).
-2. Watch Browser `@nymproject/mix-fetch@3.1.2` connect to a live Nym IPR exit gateway, fetch `intents.near.current_salt()`, sign an ephemeral `erc191` intent, and return **`HTTP 201 · private-bus`** + **`GET /v0/account/balances`** (`HTTP 200`).
-3. Toggle **`Resting GTC (Private Shard)`** vs **`1-Hop Foreign Swap`** to observe the deterministic **NEAR ToS §7.1 Correlation Gauge** swing live.
-4. Click **`Fetch Verified Quote & TDX Witness`** to verify a live Ed25519 quote signature (`verifyQuoteSignature() === true`) alongside the live Intel TDX Witness Log checkpoint (`22,170+` leaves).
-5. Click **`Anchor Blinded SLA (30s Testnet Window)`** to inspect the **Split-Proof Notary Panel** (`What BscScan Sees: 0x... bytes32 hash` vs `What Your Wallet-Derived Salt Unlocks`), wait 30 seconds, click **`Trigger SLA Breach (Replay Dec-2026 t/42926)`**, and download the verifiable **Selective-Disclosure Dispute Evidence Bundle (`.json`)**.
-6. Switch to **Tab 2 (`Nym Routing Audit`)** to run the live Clearnet vs Nym IP Echo diff, fire the live Fail-Closed Leak Guard Bypass Test (`BLOCKED`), execute all 4 real browser mixnet flows, and export `NYM_ROUTING_REPORT.md`.
+1. Open [`https://underbook.faizzz.web.id`](https://underbook.faizzz.web.id) and click **`Launch App`** (to choose **Connect Wallet** on BSC Testnet `97` OR **Try 1-Click Demo**), or click **`Try 1-Click Demo`** directly if reviewing inside a wallet-less sandbox browser.
+2. Watch Browser `@nymproject/mix-fetch@3.1.2` connect to a live Nym IPR exit gateway, fetch `intents.near.current_salt()`, sign an `ERC-191` session, and return **`HTTP 201 · private-bus`** + **`GET /v0/account/balances`** (`HTTP 200`).
+3. Toggle **`Direct Swap`** vs **`Private Limit`** to observe the deterministic **NEAR ToS §7.1 Privacy Score** jump from `75/100` to `100/100 Private`.
+4. Click **`Get Live Price`** to verify a live Ed25519 quote signature (`verifyQuoteSignature() === true`) alongside the live Intel TDX Witness Log checkpoint (`TDX #22,282+`).
+5. Click **`Lock Private Order (30s)`** to anchor one blinded `bytes32` commitment on **BSC Testnet `97`**, inspect the **Split-Proof Receipt** (`Public: 0 bytes leaked` vs `Private: BUY 0.20 BNB @ 450 USDT`), wait 30 seconds, click **`Report Missed Payout`** (sandbox replay of Dec 2026 `t/42926`), and click **`Download Claim Proof (.json)`**.
+6. Switch to **`Privacy Audit` (`/audit`)** to run **`Test Clearnet Block`** (`FAIL_CLOSED`, `0 B` leaked), **`IP Mask Check`** (Clearnet vs live EU Nym Exit IP), **`Run 4 Live Flows`** (`12/12 Coverage`), and **`Download Report (.md)`**.
 
 ---
 
@@ -54,15 +53,16 @@ BSC upgraded to ~750ms blocks and Goodwill Alliance, cutting mempool sandwich at
 ```text
 bnb-privacy-hackathon/
 ├── packages/
-│   ├── contracts/           # Foundry Solidity 0.8.24 + OZ v5.7.0 — UnderbookGuard.sol (11/11 tests + 256-run fuzz)
+│   ├── contracts/           # Foundry Solidity 0.8.24 + OZ v5.7.0 — UnderbookGuard.sol (17/17 tests, 512k invariants, Medusa + Echidna)
 │   ├── privacy-transport/   # @nymproject/mix-fetch@3.1.2 singleton + viem port-443 mixnet transport + Fail-Closed Leak Guard + CLI routing audit
-│   └── intents-core/        # NEAR erc191 auth + Defuse VersionedNonce + verifyQuoteSignature + POST /v0/orders + TDX witness + ToS §7.1 scorer + BSC/Arb configs
+│   └── intents-core/        # NEAR erc191 auth + Defuse VersionedNonce + verifyQuoteSignature + POST /v0/orders + TDX witness + ToS §7.1 scorer
 ├── apps/
-│   ├── web/                 # Static Vite + React + Tailwind v4 SPA (Cloudflare Pages, strict CSP _headers, zero Wagmi/WalletConnect telemetry)
-│   └── api/                 # Lean Hono Node 26 API (overrideGlobalObjects: false for smolmix-wasm, HMAC anti-IDOR order guard, PoW-capped Testnet EIP-712 relayer)
+│   ├── web/                 # Static Vite + React + Tailwind v4 SPA (Vercel strict CSP, zero Wagmi/WalletConnect telemetry, direct EIP-1193 + 1-Click Demo)
+│   └── api/                 # Lean Hono API (overrideGlobalObjects: false for smolmix-wasm, HMAC anti-IDOR order guard, mutex-locked PoW-capped BSC97 relayer)
 ├── scripts/
 │   └── day1-spike.mjs       # Live multi-endpoint Nym + NEAR verification runner
 └── docs/
+    ├── SECURITY_AUDIT.md
     ├── DAY1_SPIKE_VERIFICATION.md
     └── NYM_ROUTING_REPORT.md
 ```
@@ -76,7 +76,7 @@ bnb-privacy-hackathon/
 npm install
 npm run build
 
-# 2. Run Foundry smart contract unit, EIP-712, front-running regression, privacy-invariance & 256-run fuzz tests
+# 2. Run Foundry smart contract unit, EIP-712, front-running regression, privacy-invariance & 512k stateful invariant tests
 npm run test:contracts
 
 # 3. Reproduce live Node 26 Nym Routing Verification Report (zero clearnet leaks via net.client.socket)
@@ -93,5 +93,6 @@ npm --workspace @underbook/web run preview -- --port 5173
 ## Compliance & Honest Privacy Boundaries
 
 - **Ondo RWA Notice:** Ondo tokenised equities on BSC are issued by Ondo Global Markets and are unavailable to US and Canadian residents. Underbook restricts default live execution to permissionless `BNB ↔ USDT` and displays Ondo equities strictly as read-only catalog telemetry.
-- **NEAR ToS §7.1 Honesty:** Underbook never claims 1-hop foreign-to-foreign swaps break timing/amount linkability; the ToS §7.1 Correlation Gauge explicitly flags 1-hop clearnet swaps as `HIGH RISK` and guides traders to resting `CONFIDENTIAL_INTENTS` GTC orders.
-- **Zero Custody / Zero Mainnet Trap:** `UnderbookGuard.sol` holds `$0` user funds and zero admin keys; v2 (`#15` Arbitrum Open House `USDC ↔ USDG`) extends this audited notary base with an optional bonded `USDG` parametric SLA vault.
+- **NEAR ToS §7.1 Honesty:** Underbook never claims 1-hop foreign-to-foreign swaps break timing/amount linkability; the ToS §7.1 Privacy Score explicitly flags direct swaps and guides traders to resting `CONFIDENTIAL_INTENTS` GTC limit orders.
+- **Live vs. Sandbox Honesty:** BSC Testnet contract calls (`registerOrderSLA` / `triggerSlaBreach`), Nym 3-hop Mixnet routing, NEAR `ERC-191` Private Shard auth, Ed25519 quote verification, and Intel TDX witness checkpoints all execute live. Mainnet fund locking uses `dry: true` quotes and a 30-second BSC Testnet breach replay of Dec 8 `t/42926` so judges can test the complete E2E dispute flow with `$0` mainnet risk.
+- **Zero Custody / BNB Chain Mainnet Ready:** `UnderbookGuard.sol` holds `$0` user funds and zero admin keys, ready for direct deployment to BNB Smart Chain Mainnet (`Chain ID 56`) and opBNB.

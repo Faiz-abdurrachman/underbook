@@ -7,12 +7,14 @@ import {
   ChevronDown,
   Download,
   ExternalLink,
+  KeyRound,
   Lock,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Wallet,
 } from 'lucide-react';
 import { keccak256, parseUnits, stringToHex, type Address, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
@@ -64,6 +66,7 @@ interface DarkDeskTabProps {
   holidayMode?: boolean;
   onLaunchSandbox: () => void;
   onConnectWallet: () => void;
+  onSignIn: (signer: ActiveSigner) => void;
   diagnosticModeAccepted: boolean;
 }
 
@@ -86,10 +89,13 @@ export function DarkDeskTab({
   tunnel,
   apiHealth,
   guardAddress,
+  authResult,
+  authLoading,
   authError,
   holidayMode = false,
   onLaunchSandbox,
   onConnectWallet,
+  onSignIn,
   diagnosticModeAccepted,
 }: DarkDeskTabProps) {
   const [orderMode, setOrderMode] = useState<'RESTING_GTC_CONFIDENTIAL_ORDER' | 'INSTANT_FOREIGN_SWAP'>(
@@ -780,22 +786,43 @@ export function DarkDeskTab({
             </div>
           </div>
 
-          {/* ONE UNMISTAKABLE SMART PRIMARY CTA (Guides User Automatically Through All 5 Phases) */}
-          <div className="space-y-2 pt-0.5">
+          {/* ONE UNMISTAKABLE SMART PRIMARY CTA (Guides User Automatically Through All Phases) */}
+          <div className="space-y-2.5 pt-0.5">
             {!signer ? (
-              <>
-                <JellyButton variant="primary" onClick={onLaunchSandbox} className="w-full !py-3.5 !text-[14px]">
-                  <Sparkles className="w-4 h-4" />
-                  Try 1-Click Demo
-                </JellyButton>
-                <button
-                  type="button"
-                  onClick={onConnectWallet}
-                  className="w-full py-1 text-[12px] font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer"
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <JellyButton variant="dark" onClick={onConnectWallet} className="w-full !py-3.5 !text-[13.5px]">
+                    <Wallet className="w-4 h-4" />
+                    Connect Wallet
+                  </JellyButton>
+                  <JellyButton variant="primary" onClick={onLaunchSandbox} className="w-full !py-3.5 !text-[13.5px]">
+                    <Sparkles className="w-4 h-4" />
+                    Try 1-Click Demo
+                  </JellyButton>
+                </div>
+                <p className="text-center text-[11.5px] text-[#64748B]">
+                  MetaMask / Rabby on BSC Testnet 97, or instant 1-Click Demo with zero wallet needed.
+                </p>
+              </div>
+            ) : signer.mode === 'injected' && !authResult ? (
+              <div className="space-y-1.5">
+                <JellyButton
+                  variant="primary"
+                  onClick={() => onSignIn(signer)}
+                  disabled={authLoading || tunnel.status !== 'ready'}
+                  className="w-full !py-3.5 !text-[14px]"
                 >
-                  Connect wallet
-                </button>
-              </>
+                  <KeyRound className="w-4 h-4" />
+                  {authLoading
+                    ? 'Signing ERC-191 over Nym…'
+                    : tunnel.status !== 'ready'
+                      ? 'Waiting for Nym Mixnet…'
+                      : 'Sign In to Private Shard (ERC-191)'}
+                </JellyButton>
+                <p className="text-center text-[11.5px] text-[#64748B]">
+                  Gasless ERC-191 wallet signature routed over Nym Mixnet to NEAR Private Shard.
+                </p>
+              </div>
             ) : !quoteResult || !tdxCommit ? (
               <JellyButton
                 variant="primary"

@@ -476,26 +476,47 @@ export function AppFloatingNav({
                       {signer.address.slice(-4)}
                     </span>
                   </span>
-                  {signer.mode === 'sandbox' && (
+                  {signer.mode === 'sandbox' ? (
+                    <>
+                      <JellyButton
+                        variant="glass"
+                        onClick={() => onLaunchSandbox(true)}
+                        className="!px-2.5 !py-1.5 !text-[11.5px]"
+                        title="Generate a fresh demo key"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      </JellyButton>
+                      <JellyButton
+                        variant="dark"
+                        onClick={onConnectWallet}
+                        className="hidden sm:inline-flex !px-3 !py-1.5 !text-xs"
+                        title="Switch to MetaMask or Rabby on BSC Testnet"
+                      >
+                        <Wallet className="w-3.5 h-3.5" />
+                        Connect Wallet
+                      </JellyButton>
+                    </>
+                  ) : (
                     <JellyButton
                       variant="glass"
-                      onClick={() => onLaunchSandbox(true)}
-                      className="!px-2.5 !py-1.5 !text-[11.5px]"
-                      title="Generate a fresh demo key"
+                      onClick={() => onLaunchSandbox(false)}
+                      className="hidden sm:inline-flex !px-3 !py-1.5 !text-xs"
+                      title="Switch to 1-Click Judge Sandbox"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" />
+                      Demo
                     </JellyButton>
                   )}
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5">
                   <JellyButton
-                    variant="glass"
+                    variant="dark"
                     onClick={onConnectWallet}
-                    className="hidden sm:inline-flex !px-3 !py-1.5 !text-xs"
+                    className="!px-3 !py-1.5 !text-xs"
                   >
                     <Wallet className="w-3.5 h-3.5" />
-                    Wallet
+                    <span className="hidden sm:inline">Connect Wallet</span>
+                    <span className="sm:hidden">Wallet</span>
                   </JellyButton>
                   <JellyButton
                     variant="primary"

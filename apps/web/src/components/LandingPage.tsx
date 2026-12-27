@@ -28,6 +28,7 @@ interface LandingPageProps {
   holidayMode: boolean;
   onToggleHoliday: () => void;
   onLaunchApp: () => void;
+  onTryDemo: () => void;
   onOpenAudit: () => void;
 }
 
@@ -138,6 +139,7 @@ export function LandingPage({
   holidayMode,
   onToggleHoliday,
   onLaunchApp,
+  onTryDemo,
   onOpenAudit,
 }: LandingPageProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -213,7 +215,7 @@ export function LandingPage({
 
             {/* Primary Conversion Row */}
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <JellyButton variant="primary" onClick={onLaunchApp} className="!px-6 !py-3.5 !text-[14px]">
+              <JellyButton variant="primary" onClick={onTryDemo} className="!px-6 !py-3.5 !text-[14px]">
                 <span>Try 1-Click Demo</span>
                 <ArrowRight className="w-4 h-4" />
               </JellyButton>
@@ -438,7 +440,7 @@ export function LandingPage({
                 {catalog ? `${catalog.totalTokens} Assets · ${catalog.ondoBscCount} Ondo` : '266 Assets · 29 Ondo'}
               </div>
               <div className="mt-1.5 text-[11.5px] font-sans text-[#475569]">
-                BNB/USDT live · Arbitrum v2
+                BNB/USDT live · BSC Mainnet ready
               </div>
             </LiquidCard>
           </div>
@@ -500,7 +502,7 @@ export function LandingPage({
             </div>
 
             <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
-              <JellyButton variant="primary" onClick={onLaunchApp} className="!px-6 !py-3.5 !text-[14px]">
+              <JellyButton variant="primary" onClick={onTryDemo} className="!px-6 !py-3.5 !text-[14px]">
                 <span>Try 1-Click Demo</span>
                 <ArrowRight className="w-4 h-4" />
               </JellyButton>
@@ -578,7 +580,7 @@ export function LandingPage({
                 <li>NEAR POST /v0/orders</li>
                 <li>Nym mix-fetch@3.1.2</li>
                 <li>BSC Testnet 97</li>
-                <li>Arbitrum USDG v2</li>
+                <li>BSC Mainnet Ready</li>
               </ul>
             </div>
           </div>

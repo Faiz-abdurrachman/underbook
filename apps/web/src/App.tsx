@@ -240,7 +240,8 @@ export default function App() {
             catalog={catalog}
             holidayMode={holidayMode}
             onToggleHoliday={toggleHolidayMode}
-            onLaunchApp={handleEnterAppWithSandbox}
+            onLaunchApp={() => navigate('desk')}
+            onTryDemo={handleEnterAppWithSandbox}
             onOpenAudit={() => navigate('audit')}
           />
         </div>
@@ -320,6 +321,7 @@ export default function App() {
                 holidayMode={holidayMode}
                 onLaunchSandbox={() => handleLaunchSandbox(false)}
                 onConnectWallet={handleConnectWallet}
+                onSignIn={(s) => void handlePrivateAuth(s)}
                 diagnosticModeAccepted={diagnosticModeAccepted}
               />
             </div>
